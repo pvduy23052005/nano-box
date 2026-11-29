@@ -96,6 +96,17 @@ export class NotificationRepository implements NotificationRepositoryAdapter {
     return this.toDTO(saved);
   }
 
+  async saveMany(
+    notifications: NotificationEntity[],
+  ): Promise<NotificationProps[]> {
+    if (notifications.length === 0) return [];
+    const persistenceDocs = notifications.map((item) =>
+      this.toPersistence(item),
+    );
+    const inserted = await this.notificationModel.insertMany(persistenceDocs);
+    return inserted.map((doc) => this.toDTO(doc));
+  }
+
   async findById(notificationId: string): Promise<NotificationEntity | null> {
     if (!notificationId || !Types.ObjectId.isValid(notificationId)) return null;
     const doc = await this.notificationModel

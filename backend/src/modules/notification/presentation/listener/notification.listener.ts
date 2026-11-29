@@ -90,6 +90,11 @@ export class NotificationListener {
 
       if (!message || !mentionedUserIds?.length || !senderId) return;
 
+      const recipients = Array.from(
+        new Set(mentionedUserIds.filter((id) => Boolean(id) && id !== senderId)),
+      );
+      if (recipients.length === 0) return;
+
       let displaySenderName = senderName;
       let displaySenderAvatar = senderAvatar;
 
@@ -102,43 +107,26 @@ export class NotificationListener {
       }
 
       const title = displaySenderName || 'Tin nhắn mới';
-      const content = `${displaySenderName || 'Ai đó'} đã nhắc đến bạn trong một tin nhắn.`;
+      const content =
+        `${displaySenderName || 'Ai đó'} đã nhắc đến bạn trong một tin nhắn.`;
 
-      const recipients = mentionedUserIds.filter((id) => id && id !== senderId);
-
-      const results = await Promise.allSettled(
-        recipients.map(async (recipientId) => {
-          const notification = await this.notificationGrpcClient.createNotification({
-            recipientId,
-            senderId,
-            senderName: displaySenderName ?? undefined,
-            senderAvatar: displaySenderAvatar ?? undefined,
-            type: NotificationType.MENTION,
-            title,
-            content,
-            metadata: {
-              roomId: message.roomId,
-              messageId: message.id,
-            },
-          });
-
-          this.websocketService.server
-            ?.to(recipientId)
-            ?.emit(
-              NOTIFICATION_SOCKET_EVENTS.RECEIVE_NOTIFICATION,
-              notification,
-            );
-        }),
+      await this.rabbitmqService.publish(
+        RABBITMQ_TOPOLOGY.EXCHANGES.NOTIFICATION_EVENTS,
+        `notification.${NotificationType.MENTION.toLowerCase()}`,
+        {
+          recipientIds: recipients,
+          senderId,
+          senderName: displaySenderName ?? undefined,
+          senderAvatar: displaySenderAvatar ?? undefined,
+          type: NotificationType.MENTION,
+          title,
+          content,
+          metadata: {
+            roomId: message.roomId,
+            messageId: message.id,
+          },
+        },
       );
-
-      results.forEach((result, index) => {
-        if (result.status === 'rejected') {
-          this.logger.error(
-            `Error creating mention notification for ${recipients[index]}`,
-            result.reason,
-          );
-        }
-      });
     } catch (error) {
       this.logger.error('Error handling message.mention event', error);
     }

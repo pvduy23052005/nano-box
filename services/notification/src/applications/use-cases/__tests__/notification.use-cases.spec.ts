@@ -9,6 +9,7 @@ import { NotificationType } from '../../../domain/notification.type';
 const makeMockNotificationRepository =
   (): jest.Mocked<NotificationRepositoryAdapter> => ({
     save: jest.fn(),
+    saveMany: jest.fn(),
     findById: jest.fn(),
     findByRecipientWithPagination: jest.fn(),
     countUnreadByRecipient: jest.fn(),
@@ -50,6 +51,68 @@ describe('Notification Use Cases', () => {
 
       expect(repository.save).toHaveBeenCalled();
       expect(result).toEqual(mockSaved);
+    });
+
+    it('should dedupe recipientIds and save batch notifications', async () => {
+      const useCase = new CreateNotificationUseCase(repository);
+      const mockSavedList = [
+        {
+          id: 'n1',
+          recipientId: 'u2',
+          senderId: 'u1',
+          type: NotificationType.MENTION,
+          title: 'User 1',
+          content: 'User 1 đã nhắc đến bạn trong một tin nhắn.',
+          metadata: { roomId: 'r1', messageId: 'm1' },
+          isRead: false,
+        },
+        {
+          id: 'n2',
+          recipientId: 'u3',
+          senderId: 'u1',
+          type: NotificationType.MENTION,
+          title: 'User 1',
+          content: 'User 1 đã nhắc đến bạn trong một tin nhắn.',
+          metadata: { roomId: 'r1', messageId: 'm1' },
+          isRead: false,
+        },
+      ];
+
+      repository.saveMany.mockResolvedValue(mockSavedList);
+
+      const result = await useCase.executeMany({
+        recipientIds: ['u2', ' u3 ', 'u2', ''],
+        senderId: 'u1',
+        type: NotificationType.MENTION,
+        title: 'User 1',
+        content: 'User 1 đã nhắc đến bạn trong một tin nhắn.',
+        metadata: { roomId: 'r1', messageId: 'm1' },
+      });
+
+      expect(repository.saveMany).toHaveBeenCalledTimes(1);
+      const entities = repository.saveMany.mock.calls[0][0];
+      expect(entities).toHaveLength(2);
+      expect(entities.map((entity) => entity.getRecipientId())).toEqual([
+        'u2',
+        'u3',
+      ]);
+      expect(result).toEqual(mockSavedList);
+    });
+
+    it('should return empty array without saving when no valid recipientIds exist', async () => {
+      const useCase = new CreateNotificationUseCase(repository);
+
+      const result = await useCase.executeMany({
+        recipientIds: ['   ', ''],
+        senderId: 'u1',
+        type: NotificationType.MENTION,
+        title: 'User 1',
+        content: 'User 1 đã nhắc đến bạn trong một tin nhắn.',
+        metadata: { roomId: 'r1', messageId: 'm1' },
+      });
+
+      expect(repository.saveMany).not.toHaveBeenCalled();
+      expect(result).toEqual([]);
     });
   });
 

@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import {
+  CreateManyNotificationsDto,
   CreateNotificationDto,
   CreateNotificationUseCase,
 } from '../../applications/use-cases/create-notification.use-case';
@@ -11,6 +12,15 @@ import {
 import { RABBITMQ_TOPOLOGY } from '../../infrastructure/configs/rabbitmq.config';
 import { RabbitmqService } from '../../infrastructure/rabbitmq/rabbitmq.service';
 
+type CreateNotificationQueuePayload =
+  CreateNotificationDto | CreateManyNotificationsDto;
+
+function isBatchNotificationPayload(
+  payload: CreateNotificationQueuePayload,
+): payload is CreateManyNotificationsDto {
+  return 'recipientIds' in payload && Array.isArray(payload.recipientIds);
+}
+
 @Injectable()
 export class NotificationConsumer implements OnModuleInit {
   private readonly logger = new Logger(NotificationConsumer.name);
@@ -21,7 +31,7 @@ export class NotificationConsumer implements OnModuleInit {
   ) {}
 
   async onModuleInit(): Promise<void> {
-    await this.rabbitmqService.consume<CreateNotificationDto>(
+    await this.rabbitmqService.consume<CreateNotificationQueuePayload>(
       RABBITMQ_TOPOLOGY.QUEUES.NOTIFICATION_CREATE,
       async (payload) => {
         await this.handleCreateNotification(payload);
@@ -34,33 +44,46 @@ export class NotificationConsumer implements OnModuleInit {
   }
 
   private async handleCreateNotification(
-    payload: CreateNotificationDto,
+    payload: CreateNotificationQueuePayload,
   ): Promise<void> {
-    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
-      throw new Error('Invalid notification payload received from RabbitMQ');
-    }
+    const metadata = payload.metadata ?? {};
+    const savedNotifications = isBatchNotificationPayload(payload)
+      ? await this.createNotificationUseCase.executeMany({
+          ...payload,
+          metadata,
+        })
+      : [
+          await this.createNotificationUseCase.execute({
+            ...payload,
+            metadata,
+          }),
+        ];
 
-    const saved = await this.createNotificationUseCase.execute({
-      ...payload,
-      metadata: payload.metadata ?? {},
+    if (savedNotifications.length === 0) return;
+
+    const publishResults = await Promise.allSettled(
+      savedNotifications.map(async (saved) => {
+        await this.rabbitmqService.publish<RealtimeEmitEventPayload>(
+          RABBITMQ_TOPOLOGY.EXCHANGES.REALTIME_EVENTS,
+          '',
+          {
+            type: RealtimeEventType.EMIT,
+            rooms: [saved.recipientId],
+            event: NOTIFICATION_SOCKET_EVENTS.RECEIVE_NOTIFICATION,
+            payload: saved,
+          },
+        );
+      }),
+    );
+
+    publishResults.forEach((result, index) => {
+      if (result.status === 'rejected') {
+        const failedId = savedNotifications[index]?.id ?? '';
+        this.logger.error(
+          `Notification ${failedId} saved, but failed to publish realtime event`,
+          result.reason,
+        );
+      }
     });
-
-    try {
-      await this.rabbitmqService.publish<RealtimeEmitEventPayload>(
-        RABBITMQ_TOPOLOGY.EXCHANGES.REALTIME_EVENTS,
-        '',
-        {
-          type: RealtimeEventType.EMIT,
-          rooms: [saved.recipientId],
-          event: NOTIFICATION_SOCKET_EVENTS.RECEIVE_NOTIFICATION,
-          payload: saved,
-        },
-      );
-    } catch (error) {
-      this.logger.error(
-        `Notification ${saved.id ?? ''} saved, but failed to publish realtime event`,
-        error,
-      );
-    }
   }
 }

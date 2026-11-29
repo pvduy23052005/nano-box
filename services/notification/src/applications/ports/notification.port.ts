@@ -16,6 +16,9 @@ export interface NotificationPaginationResult {
 
 export abstract class NotificationRepositoryAdapter {
   abstract save(notification: NotificationEntity): Promise<NotificationProps>;
+  abstract saveMany(
+    notifications: NotificationEntity[],
+  ): Promise<NotificationProps[]>;
   abstract findById(notificationId: string): Promise<NotificationEntity | null>;
   abstract findByRecipientWithPagination(
     params: NotificationPaginationParams,
