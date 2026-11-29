@@ -8,7 +8,7 @@ export enum RealtimeEventType {
 
 export interface RealtimeEmitEventPayload<TPayload = unknown> {
   type: RealtimeEventType.EMIT;
-  rooms: string[];
+  userIds: string[];
   event: string;
   payload: TPayload;
 }

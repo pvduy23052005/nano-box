@@ -5,14 +5,18 @@ import type { Server } from 'socket.io';
 export class WebsocketService {
   public server: Server | null = null;
 
-  emitToRooms(rooms: string | string[], event: string, payload: unknown): void {
+  emitToUsers(
+    userIds: string | string[],
+    event: string,
+    payload: unknown,
+  ): void {
     const trimmedEvent = event.trim();
     if (!trimmedEvent) {
       return;
     }
 
-    const validRooms = this.normalizeRooms(rooms);
-    if (validRooms.length === 0) {
+    const validUserIds = this.normalizeUserIds(userIds);
+    if (validUserIds.length === 0) {
       return;
     }
 
@@ -20,17 +24,17 @@ export class WebsocketService {
       throw new Error('Socket.IO server is not initialized');
     }
 
-    this.server.to(validRooms).emit(trimmedEvent, payload);
+    this.server.to(validUserIds).emit(trimmedEvent, payload);
   }
 
-  leaveRoom(rooms: string | string[], roomToLeave: string): void {
+  leaveRoom(userIds: string | string[], roomToLeave: string): void {
     const trimmedRoom = roomToLeave.trim();
     if (!trimmedRoom) {
       return;
     }
 
-    const validRooms = this.normalizeRooms(rooms);
-    if (validRooms.length === 0) {
+    const validUserIds = this.normalizeUserIds(userIds);
+    if (validUserIds.length === 0) {
       return;
     }
 
@@ -38,14 +42,14 @@ export class WebsocketService {
       throw new Error('Socket.IO server is not initialized');
     }
 
-    this.server.in(validRooms).socketsLeave(trimmedRoom);
+    this.server.in(validUserIds).socketsLeave(trimmedRoom);
   }
 
-  private normalizeRooms(rooms: string | string[]): string[] {
-    const roomList = Array.isArray(rooms) ? rooms : [rooms];
-    return roomList
-      .filter((room): room is string => typeof room === 'string')
-      .map((room) => room.trim())
+  private normalizeUserIds(userIds: string | string[]): string[] {
+    const userIdList = Array.isArray(userIds) ? userIds : [userIds];
+    return userIdList
+      .filter((userId): userId is string => typeof userId === 'string')
+      .map((userId) => userId.trim())
       .filter(Boolean);
   }
 }

@@ -33,8 +33,8 @@ export class RealtimeEventsConsumer implements OnModuleInit {
   private handleCommand(message: RealtimeEventMessage): void {
     switch (message?.type) {
       case RealtimeEventType.EMIT:
-        this.websocketService.emitToRooms(
-          message.rooms ?? [],
+        this.websocketService.emitToUsers(
+          message.userIds ?? [],
           message.event ?? '',
           message.payload,
         );
@@ -42,7 +42,7 @@ export class RealtimeEventsConsumer implements OnModuleInit {
 
       case RealtimeEventType.SOCKETS_LEAVE:
         this.websocketService.leaveRoom(
-          message.rooms ?? [],
+          message.userIds ?? [],
           message.leaveRoomId ?? '',
         );
         return;

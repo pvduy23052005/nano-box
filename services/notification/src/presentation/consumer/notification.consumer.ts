@@ -68,7 +68,7 @@ export class NotificationConsumer implements OnModuleInit {
           '',
           {
             type: RealtimeEventType.EMIT,
-            rooms: [saved.recipientId],
+            userIds: [saved.recipientId],
             event: NOTIFICATION_SOCKET_EVENTS.RECEIVE_NOTIFICATION,
             payload: saved,
           },

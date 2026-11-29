@@ -12,48 +12,48 @@ export class RealtimePublisherService {
   constructor(private readonly rabbitmqService: RabbitmqService) {}
 
   async emit(
-    rooms: string | string[],
+    userIds: string | string[],
     event: string,
     payload: unknown,
   ): Promise<void> {
-    const roomList = this.normalizeRooms(rooms);
+    const targetUserIds = this.normalizeUserIds(userIds);
     const trimmedEvent = event.trim();
-    if (roomList.length === 0 || !trimmedEvent) {
+    if (targetUserIds.length === 0 || !trimmedEvent) {
       return;
     }
 
     await this.publishCommand({
       type: RealtimeEventType.EMIT,
-      rooms: roomList,
+      userIds: targetUserIds,
       event: trimmedEvent,
       payload,
     });
   }
 
   async socketsLeave(
-    rooms: string | string[],
+    userIds: string | string[],
     leaveRoomId: string,
   ): Promise<void> {
-    const roomList = this.normalizeRooms(rooms);
+    const targetUserIds = this.normalizeUserIds(userIds);
     const trimmedLeaveRoomId = leaveRoomId.trim();
-    if (roomList.length === 0 || !trimmedLeaveRoomId) {
+    if (targetUserIds.length === 0 || !trimmedLeaveRoomId) {
       return;
     }
 
     await this.publishCommand({
       type: RealtimeEventType.SOCKETS_LEAVE,
-      rooms: roomList,
+      userIds: targetUserIds,
       leaveRoomId: trimmedLeaveRoomId,
     });
   }
 
-  private normalizeRooms(rooms: string | string[]): string[] {
-    const roomList = Array.isArray(rooms) ? rooms : [rooms];
+  private normalizeUserIds(userIds: string | string[]): string[] {
+    const userIdList = Array.isArray(userIds) ? userIds : [userIds];
     return Array.from(
       new Set(
-        roomList
-          .filter((room): room is string => typeof room === 'string')
-          .map((room) => room.trim())
+        userIdList
+          .filter((userId): userId is string => typeof userId === 'string')
+          .map((userId) => userId.trim())
           .filter(Boolean),
       ),
     );

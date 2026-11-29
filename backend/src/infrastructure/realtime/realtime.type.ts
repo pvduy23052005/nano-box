@@ -6,12 +6,12 @@ export enum RealtimeEventType {
 export type RealtimeEventMessage =
   | {
       type: RealtimeEventType.EMIT;
-      rooms: string[];
+      userIds: string[];
       event: string;
       payload: unknown;
     }
   | {
       type: RealtimeEventType.SOCKETS_LEAVE;
-      rooms: string[];
+      userIds: string[];
       leaveRoomId: string;
     };
