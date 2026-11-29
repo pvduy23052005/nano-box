@@ -22,6 +22,7 @@ import {
   NotificationSchema,
 } from './infrastructure/databases/schemas/notification.schema';
 import { NotificationResolver } from './presentation/graphql/notification.resolver';
+import { NotificationConsumer } from './presentation/consumer/notification.consumer';
 import { NotificationGrpcController } from './presentation/grpc/notification-grpc.controller';
 import { AuthGuard } from './presentation/guards/auth.guard';
 import { HealthController } from './presentation/rest/health.controller';
@@ -69,6 +70,7 @@ import { HealthController } from './presentation/rest/health.controller';
   providers: [
     AuthGuard,
     NotificationResolver,
+    NotificationConsumer,
     {
       provide: NotificationRepositoryAdapter,
       useClass: NotificationRepository,

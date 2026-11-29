@@ -3,17 +3,7 @@ import { registerAs } from '@nestjs/config';
 export const RABBITMQ_TOPOLOGY = {
   EXCHANGES: {
     NOTIFICATION_EVENTS: 'notification.events',
-    NOTIFICATION_REALTIME: 'notification.realtime',
-    NOTIFICATION_DLX: 'notification.dlx',
     REALTIME_EVENTS: 'realtime.events',
-  },
-  QUEUES: {
-    NOTIFICATION_CREATE: 'notification.create.queue',
-    NOTIFICATION_DLQ: 'notification.dlq',
-  },
-  ROUTING_KEYS: {
-    NOTIFICATION_ALL: 'notification.#',
-    NOTIFICATION_DEAD: 'notification.dead',
   },
 } as const;
 

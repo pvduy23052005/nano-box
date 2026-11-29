@@ -21,7 +21,6 @@ export interface MessageCreatedEventPayload {
 
 export interface MessageReactionEventPayload {
   message: MessageType;
-  memberIds: string[];
   reactorId: string;
   reactorName?: string;
   reactorAvatar?: string;

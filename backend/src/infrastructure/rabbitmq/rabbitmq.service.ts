@@ -46,35 +46,9 @@ export class RabbitmqService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async setupTopology(channel: ConfirmChannel): Promise<void> {
-    const { EXCHANGES, QUEUES, ROUTING_KEYS } = RABBITMQ_TOPOLOGY;
-
-    await channel.assertExchange(EXCHANGES.NOTIFICATION_DLX, 'direct', {
-      durable: true,
-    });
-    await channel.assertQueue(QUEUES.NOTIFICATION_DLQ, {
-      durable: true,
-    });
-    await channel.bindQueue(
-      QUEUES.NOTIFICATION_DLQ,
-      EXCHANGES.NOTIFICATION_DLX,
-      ROUTING_KEYS.NOTIFICATION_DEAD,
-    );
+    const { EXCHANGES } = RABBITMQ_TOPOLOGY;
 
     await channel.assertExchange(EXCHANGES.NOTIFICATION_EVENTS, 'topic', {
-      durable: true,
-    });
-    await channel.assertQueue(QUEUES.NOTIFICATION_CREATE, {
-      durable: true,
-      deadLetterExchange: EXCHANGES.NOTIFICATION_DLX,
-      deadLetterRoutingKey: ROUTING_KEYS.NOTIFICATION_DEAD,
-    });
-    await channel.bindQueue(
-      QUEUES.NOTIFICATION_CREATE,
-      EXCHANGES.NOTIFICATION_EVENTS,
-      ROUTING_KEYS.NOTIFICATION_ALL,
-    );
-
-    await channel.assertExchange(EXCHANGES.NOTIFICATION_REALTIME, 'fanout', {
       durable: true,
     });
     await channel.assertExchange(EXCHANGES.REALTIME_EVENTS, 'fanout', {
@@ -110,9 +84,9 @@ export class RabbitmqService implements OnModuleInit, OnModuleDestroy {
         await channel.prefetch(prefetch);
         await channel.consume(
           queue,
-          (msg) => {
-            if (!msg) return;
-            void this.handleIncomingMessage(channel, msg, handler);
+          (message) => {
+            if (!message) return;
+            void this.handleIncomingMessage(channel, message, handler);
           },
           { noAck: false },
         );

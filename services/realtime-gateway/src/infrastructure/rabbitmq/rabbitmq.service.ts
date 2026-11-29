@@ -4,28 +4,24 @@ import {
   OnModuleDestroy,
   OnModuleInit,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import * as amqp from 'amqp-connection-manager';
 import type {
   AmqpConnectionManager,
   ChannelWrapper,
 } from 'amqp-connection-manager';
+import { ConfigService } from '@nestjs/config';
+import * as amqp from 'amqp-connection-manager';
 import type { ConfirmChannel, ConsumeMessage } from 'amqplib';
-import {
-  DEFAULT_PREFETCH_COUNT,
-  RABBITMQ_TOPOLOGY,
-} from '../configs/rabbitmq.config';
+import { DEFAULT_PREFETCH_COUNT } from '../configs/rabbitmq.config';
 
 @Injectable()
 export class RabbitmqService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(RabbitmqService.name);
   private connection!: AmqpConnectionManager;
-  private setupChannel!: ChannelWrapper;
   private readonly consumerChannels: ChannelWrapper[] = [];
 
   constructor(private readonly configService: ConfigService) {}
 
-  async onModuleInit(): Promise<void> {
+  onModuleInit(): void {
     const url = this.configService.getOrThrow<string>('rabbitmq.url');
 
     this.connection = amqp.connect([url]);
@@ -37,29 +33,10 @@ export class RabbitmqService implements OnModuleInit, OnModuleDestroy {
     this.connection.on('disconnect', ({ err }) => {
       this.logger.warn(`RabbitMQ disconnected: ${err?.message ?? 'unknown'}`);
     });
-
-    this.setupChannel = this.connection.createChannel({
-      setup: async (channel: ConfirmChannel) => {
-        await this.setupTopology(channel);
-      },
-    });
-
-    await this.setupChannel.waitForConnect();
   }
 
   isConnected(): boolean {
     return Boolean(this.connection?.isConnected());
-  }
-
-  private async setupTopology(channel: ConfirmChannel): Promise<void> {
-    const { EXCHANGES } = RABBITMQ_TOPOLOGY;
-
-    await channel.assertExchange(EXCHANGES.NOTIFICATION_REALTIME, 'fanout', {
-      durable: true,
-    });
-    await channel.assertExchange(EXCHANGES.REALTIME_EVENTS, 'fanout', {
-      durable: true,
-    });
   }
 
   async subscribeFanout<T>(
@@ -89,9 +66,9 @@ export class RabbitmqService implements OnModuleInit, OnModuleDestroy {
         await channel.bindQueue(queue, exchange, '');
         await channel.consume(
           queue,
-          (msg) => {
-            if (!msg) return;
-            void this.handleIncomingMessage(channel, msg, handler);
+          (message) => {
+            if (!message) return;
+            void this.handleIncomingMessage(channel, message, handler);
           },
           { noAck: false },
         );
@@ -146,12 +123,6 @@ export class RabbitmqService implements OnModuleInit, OnModuleDestroy {
         }
       }),
     );
-
-    try {
-      await this.setupChannel?.close();
-    } catch (error) {
-      this.logger.warn('Error closing RabbitMQ setup channel', error);
-    }
 
     try {
       await this.connection?.close();

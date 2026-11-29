@@ -4,8 +4,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { UserModule } from '../user/user.module';
-import { NotificationClientAdapter } from './applications/ports/notification-client.port';
-import { GrpcNotificationAdapter } from './infrastructure/externals/grpc-notification.adapter';
+import { NotificationGrpcClient } from './infrastructure/externals/notification-grpc.client';
 import { NotificationListener } from './presentation/listener/notification.listener';
 
 @Module({
@@ -42,13 +41,6 @@ import { NotificationListener } from './presentation/listener/notification.liste
     ]),
     UserModule,
   ],
-  providers: [
-    NotificationListener,
-    {
-      provide: NotificationClientAdapter,
-      useClass: GrpcNotificationAdapter,
-    },
-  ],
-  exports: [NotificationClientAdapter],
+  providers: [NotificationListener, NotificationGrpcClient],
 })
 export class NotificationModule {}

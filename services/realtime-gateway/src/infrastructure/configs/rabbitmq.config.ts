@@ -4,7 +4,6 @@ export const DEFAULT_PREFETCH_COUNT = 10;
 
 export const RABBITMQ_TOPOLOGY = {
   EXCHANGES: {
-    NOTIFICATION_REALTIME: 'notification.realtime',
     REALTIME_EVENTS: 'realtime.events',
   },
 } as const;

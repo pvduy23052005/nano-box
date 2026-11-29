@@ -27,3 +27,13 @@ export interface NotificationProps {
   createdAt?: Date;
 }
 
+export interface CreateNotificationInput {
+  recipientId: string;
+  senderId: string;
+  senderName?: string;
+  senderAvatar?: string;
+  type: NotificationType;
+  title: string;
+  content: string;
+  metadata: NotificationMetadata;
+}

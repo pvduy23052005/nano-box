@@ -12,7 +12,10 @@ import type {
   ChannelWrapper,
 } from 'amqp-connection-manager';
 import type { ConfirmChannel, ConsumeMessage } from 'amqplib';
-import { RABBITMQ_TOPOLOGY } from '../configs/rabbitmq.config';
+import {
+  DEFAULT_PREFETCH_COUNT,
+  RABBITMQ_TOPOLOGY,
+} from '../configs/rabbitmq.config';
 
 @Injectable()
 export class RabbitmqService implements OnModuleInit, OnModuleDestroy {
@@ -74,7 +77,7 @@ export class RabbitmqService implements OnModuleInit, OnModuleDestroy {
       ROUTING_KEYS.NOTIFICATION_ALL,
     );
 
-    await channel.assertExchange(EXCHANGES.NOTIFICATION_REALTIME, 'fanout', {
+    await channel.assertExchange(EXCHANGES.REALTIME_EVENTS, 'fanout', {
       durable: true,
     });
   }
@@ -98,12 +101,20 @@ export class RabbitmqService implements OnModuleInit, OnModuleDestroy {
     handler: (data: T, rawMessage: ConsumeMessage) => Promise<void>,
     prefetchCount?: number,
   ): Promise<void> {
+    const configuredPrefetch = this.configService.get<number>(
+      'rabbitmq.prefetchCount',
+      DEFAULT_PREFETCH_COUNT,
+    );
     const prefetch =
-      prefetchCount ??
-      this.configService.get<number>('rabbitmq.prefetchCount', 10);
+      prefetchCount !== undefined &&
+      Number.isInteger(prefetchCount) &&
+      prefetchCount > 0
+        ? prefetchCount
+        : configuredPrefetch;
 
     const consumerChannel = this.connection.createChannel({
       setup: async (channel: ConfirmChannel) => {
+        await this.setupTopology(channel);
         await channel.prefetch(prefetch);
         await channel.consume(
           queue,
@@ -154,20 +165,50 @@ export class RabbitmqService implements OnModuleInit, OnModuleDestroy {
     try {
       const parsed = JSON.parse(msg.content.toString('utf8')) as T;
       await handler(parsed, msg);
-      channel.ack(msg);
     } catch (error) {
       this.logger.error(
         `Failed to process RabbitMQ message ${msg.properties.messageId ?? ''}`,
         error,
       );
-      channel.nack(msg, false, false);
+      try {
+        channel.nack(msg, false, false);
+      } catch (nackError) {
+        this.logger.warn(
+          `Failed to nack RabbitMQ message ${msg.properties.messageId ?? ''}`,
+          nackError,
+        );
+      }
+      return;
+    }
+
+    try {
+      channel.ack(msg);
+    } catch (ackError) {
+      this.logger.warn(
+        `Failed to ack RabbitMQ message ${msg.properties.messageId ?? ''}`,
+        ackError,
+      );
     }
   }
 
   async onModuleDestroy(): Promise<void> {
+    await Promise.allSettled(
+      this.consumerChannels.map(async (ch) => {
+        try {
+          await ch.close();
+        } catch (error) {
+          this.logger.warn('Error closing RabbitMQ consumer channel', error);
+        }
+      }),
+    );
+
     try {
-      await Promise.all(this.consumerChannels.map((ch) => ch.close()));
       await this.publishChannel?.close();
+    } catch (error) {
+      this.logger.warn('Error closing RabbitMQ publish channel', error);
+    }
+
+    try {
       await this.connection?.close();
       this.logger.log('RabbitMQ connection closed gracefully');
     } catch (error) {

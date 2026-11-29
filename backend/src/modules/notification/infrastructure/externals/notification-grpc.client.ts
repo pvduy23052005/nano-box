@@ -3,9 +3,6 @@ import type { ClientGrpc } from '@nestjs/microservices';
 import { Observable, firstValueFrom } from 'rxjs';
 import {
   CreateNotificationInput,
-  NotificationClientAdapter,
-} from '../../applications/ports/notification-client.port';
-import {
   NotificationProps,
   NotificationType,
 } from '../../domain/notification.type';
@@ -43,10 +40,8 @@ interface NotificationGrpcService {
 }
 
 @Injectable()
-export class GrpcNotificationAdapter
-  implements NotificationClientAdapter, OnModuleInit
-{
-  private readonly logger = new Logger(GrpcNotificationAdapter.name);
+export class NotificationGrpcClient implements OnModuleInit {
+  private readonly logger = new Logger(NotificationGrpcClient.name);
   private notificationGrpcService!: NotificationGrpcService;
 
   constructor(

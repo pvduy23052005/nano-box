@@ -115,17 +115,14 @@ export class ChatResolver {
         userId,
       });
 
-    if (memberIds.length) {
-      await this.realtimePublisher.emit(
-        memberIds,
-        CHAT_SOCKET_EVENTS.UPDATE_MESSAGE_REACTION,
-        message,
-      );
-    }
+    await this.realtimePublisher.emit(
+      memberIds,
+      CHAT_SOCKET_EVENTS.UPDATE_MESSAGE_REACTION,
+      message,
+    );
 
     this.eventEmitter.emit(NOTIFICATION_EVENTS.MESSAGE_REACTION, {
       message,
-      memberIds,
       reactorId: userId,
       reactorName: reactorName ?? undefined,
       reactorAvatar: reactorAvatar ?? undefined,

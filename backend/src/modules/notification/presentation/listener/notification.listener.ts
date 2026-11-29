@@ -1,11 +1,9 @@
-import {
-  NOTIFICATION_EVENTS,
-  NOTIFICATION_SOCKET_EVENTS,
-  type MessageReactionEventPayload,
-  type FriendRequestEventPayload,
-  type RoomCreatedEventPayload,
-  type MessageMentionEventPayload,
-} from './notification.event';
+import { Injectable, Logger } from '@nestjs/common';
+import { OnEvent } from '@nestjs/event-emitter';
+import { RABBITMQ_TOPOLOGY } from 'src/infrastructure/configs/rabbitmq.config';
+import { RabbitmqService } from 'src/infrastructure/rabbitmq/rabbitmq.service';
+import { WebsocketService } from 'src/infrastructure/websocket/ws.service';
+import type { RoomProps } from 'src/modules/room/domain/room.type';
 import {
   ROOM_EVENTS,
   ROOM_MEMBER_ACTIONS,
@@ -15,20 +13,25 @@ import {
   type RoomAdminAssignedPayload,
   type RoomAdminRevokedPayload,
 } from 'src/modules/room/presentation/event/room.event';
-import { Injectable, Logger } from '@nestjs/common';
-import { OnEvent } from '@nestjs/event-emitter';
-import { NotificationType } from '../../domain/notification.type';
-import type { RoomProps } from 'src/modules/room/domain/room.type';
-import { WebsocketService } from 'src/infrastructure/websocket/ws.service';
 import { UserRepositoryAdapter } from 'src/modules/user/applications/ports/user.port';
-import { NotificationClientAdapter } from '../../applications/ports/notification-client.port';
+import { NotificationType } from '../../domain/notification.type';
+import { NotificationGrpcClient } from '../../infrastructure/externals/notification-grpc.client';
+import {
+  NOTIFICATION_EVENTS,
+  NOTIFICATION_SOCKET_EVENTS,
+  type MessageReactionEventPayload,
+  type FriendRequestEventPayload,
+  type RoomCreatedEventPayload,
+  type MessageMentionEventPayload,
+} from './notification.event';
 
 @Injectable()
 export class NotificationListener {
   private readonly logger = new Logger(NotificationListener.name);
 
   constructor(
-    private readonly notificationClient: NotificationClientAdapter,
+    private readonly notificationGrpcClient: NotificationGrpcClient,
+    private readonly rabbitmqService: RabbitmqService,
     private readonly websocketService: WebsocketService,
     private readonly userRepository: UserRepositoryAdapter,
   ) {}
@@ -55,23 +58,23 @@ export class NotificationListener {
 
       const recipientId = message.senderId;
 
-      const notification = await this.notificationClient.createNotification({
-        recipientId,
-        senderId: reactorId,
-        senderName: reactorName,
-        senderAvatar: reactorAvatar,
-        type: NotificationType.REACTION,
-        title,
-        content,
-        metadata: {
-          roomId: message.roomId,
-          messageId: message.id,
+      await this.rabbitmqService.publish(
+        RABBITMQ_TOPOLOGY.EXCHANGES.NOTIFICATION_EVENTS,
+        `notification.${NotificationType.REACTION.toLowerCase()}`,
+        {
+          recipientId,
+          senderId: reactorId,
+          senderName: reactorName,
+          senderAvatar: reactorAvatar,
+          type: NotificationType.REACTION,
+          title,
+          content,
+          metadata: {
+            roomId: message.roomId,
+            messageId: message.id,
+          },
         },
-      });
-
-      this.websocketService.server
-        ?.to(recipientId)
-        ?.emit(NOTIFICATION_SOCKET_EVENTS.RECEIVE_NOTIFICATION, notification);
+      );
     } catch (error) {
       this.logger.error('Error handling message.reaction event', error);
     }
@@ -105,7 +108,7 @@ export class NotificationListener {
 
       const results = await Promise.allSettled(
         recipients.map(async (recipientId) => {
-          const notification = await this.notificationClient.createNotification({
+          const notification = await this.notificationGrpcClient.createNotification({
             recipientId,
             senderId,
             senderName: displaySenderName ?? undefined,
@@ -155,7 +158,7 @@ export class NotificationListener {
       const title = 'Lời mời kết bạn mới';
       const content = `${requesterName} đã gửi cho bạn một lời mời kết bạn.`;
 
-      const notification = await this.notificationClient.createNotification({
+      const notification = await this.notificationGrpcClient.createNotification({
         recipientId: addresseeId,
         senderId: requesterId,
         senderName: requesterName,
@@ -209,7 +212,7 @@ export class NotificationListener {
 
       const results = await Promise.allSettled(
         recipients.map(async (recipientId) => {
-          const notification = await this.notificationClient.createNotification({
+          const notification = await this.notificationGrpcClient.createNotification({
             recipientId,
             senderId: creatorId,
             senderName: displaySenderName,
@@ -263,7 +266,7 @@ export class NotificationListener {
       const title = room.title || 'Nhóm';
       const content = buildContent(displaySenderName, title);
 
-      const notification = await this.notificationClient.createNotification({
+      const notification = await this.notificationGrpcClient.createNotification({
         recipientId: targetUserId,
         senderId: actorId,
         senderName: displaySenderName,
