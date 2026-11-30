@@ -93,7 +93,6 @@ services:
     environment:
       - REDIS_HOST=redis
       - UPLOAD_GRPC_URL=upload-service:50052
-      - NOTIFICATION_GRPC_URL=notification-service:50053
     depends_on:
       mongodb:
         condition: service_healthy
@@ -172,7 +171,6 @@ services:
     restart: unless-stopped
     expose:
       - "5052"
-      - "50053"
     env_file:
       - ./services/notification/.env
     environment:

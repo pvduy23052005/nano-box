@@ -10,7 +10,6 @@ RUN --mount=type=cache,id=pnpm-notification,target=/root/.local/share/pnpm/store
     pnpm install --frozen-lockfile
 
 COPY services/notification/ .
-COPY proto/ ./src/proto/
 
 RUN pnpm build
 
@@ -30,6 +29,5 @@ RUN --mount=type=cache,id=pnpm-notification,target=/root/.local/share/pnpm/store
 COPY --from=builder /app/dist ./dist
 
 EXPOSE 5052
-EXPOSE 50053
 
 CMD ["node", "dist/main"]

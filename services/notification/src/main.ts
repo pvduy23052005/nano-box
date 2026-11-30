@@ -1,8 +1,5 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
-import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 import { Logger } from 'nestjs-pino';
@@ -22,30 +19,7 @@ async function bootstrap(): Promise<void> {
 
   const configService = app.get(ConfigService);
   const httpPort = configService.get<number>('PORT', 5052);
-  const grpcPort = configService.get<number>('GRPC_PORT', 50053);
-  const grpcHost = configService.get<string>('GRPC_HOST', '0.0.0.0');
 
-  const protoPath =
-    [
-      join(__dirname, 'proto/notification.proto'),
-      join(process.cwd(), 'dist/proto/notification.proto'),
-      join(process.cwd(), '../../proto/notification.proto'),
-    ].find((candidate) => existsSync(candidate)) ??
-    join(__dirname, 'proto/notification.proto');
-
-  app.connectMicroservice<MicroserviceOptions>(
-    {
-      transport: Transport.GRPC,
-      options: {
-        package: 'notification',
-        protoPath,
-        url: `${grpcHost}:${grpcPort}`,
-      },
-    },
-    { inheritAppConfig: true },
-  );
-
-  await app.startAllMicroservices();
   await app.listen(httpPort);
 }
 

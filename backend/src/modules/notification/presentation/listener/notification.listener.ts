@@ -2,7 +2,6 @@ import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { RABBITMQ_TOPOLOGY } from 'src/infrastructure/configs/rabbitmq.config';
 import { RabbitmqService } from 'src/infrastructure/rabbitmq/rabbitmq.service';
-import { WebsocketService } from 'src/infrastructure/websocket/ws.service';
 import type { RoomProps } from 'src/modules/room/domain/room.type';
 import {
   ROOM_EVENTS,
@@ -15,10 +14,8 @@ import {
 } from 'src/modules/room/presentation/event/room.event';
 import { UserRepositoryAdapter } from 'src/modules/user/applications/ports/user.port';
 import { NotificationType } from '../../domain/notification.type';
-import { NotificationGrpcClient } from '../../infrastructure/externals/notification-grpc.client';
 import {
   NOTIFICATION_EVENTS,
-  NOTIFICATION_SOCKET_EVENTS,
   type MessageReactionEventPayload,
   type FriendRequestEventPayload,
   type RoomCreatedEventPayload,
@@ -30,9 +27,7 @@ export class NotificationListener {
   private readonly logger = new Logger(NotificationListener.name);
 
   constructor(
-    private readonly notificationGrpcClient: NotificationGrpcClient,
     private readonly rabbitmqService: RabbitmqService,
-    private readonly websocketService: WebsocketService,
     private readonly userRepository: UserRepositoryAdapter,
   ) {}
 
@@ -143,25 +138,29 @@ export class NotificationListener {
         requesterAvatar,
       } = payload;
 
+      if (!requesterId || !addresseeId || requesterId === addresseeId) return;
+
+      const displaySenderName = requesterName?.trim() || 'Người dùng';
       const title = 'Lời mời kết bạn mới';
-      const content = `${requesterName} đã gửi cho bạn một lời mời kết bạn.`;
+      const content =
+        `${displaySenderName} đã gửi cho bạn một lời mời kết bạn.`;
 
-      const notification = await this.notificationGrpcClient.createNotification({
-        recipientId: addresseeId,
-        senderId: requesterId,
-        senderName: requesterName,
-        senderAvatar: requesterAvatar ?? '',
-        type: NotificationType.FRIEND_REQUEST,
-        title,
-        content,
-        metadata: {
-          messageId: friendshipId,
+      await this.rabbitmqService.publish(
+        RABBITMQ_TOPOLOGY.EXCHANGES.NOTIFICATION_EVENTS,
+        `notification.${NotificationType.FRIEND_REQUEST.toLowerCase()}`,
+        {
+          recipientId: addresseeId,
+          senderId: requesterId,
+          senderName: displaySenderName,
+          senderAvatar: requesterAvatar || undefined,
+          type: NotificationType.FRIEND_REQUEST,
+          title,
+          content,
+          metadata: {
+            messageId: friendshipId,
+          },
         },
-      });
-
-      this.websocketService.server
-        ?.to(addresseeId)
-        ?.emit(NOTIFICATION_SOCKET_EVENTS.RECEIVE_NOTIFICATION, notification);
+      );
     } catch (error) {
       this.logger.error('Error handling friend.request event', error);
     }
@@ -181,10 +180,15 @@ export class NotificationListener {
 
       if (!roomId || !creatorId || !memberIds?.length) return;
 
+      const recipients = Array.from(
+        new Set(memberIds.filter((id) => Boolean(id) && id !== creatorId)),
+      );
+      if (recipients.length === 0) return;
+
       let senderName = creatorName;
       let senderAvatar = creatorAvatar;
 
-      if (!senderName) {
+      if (!senderName?.trim()) {
         const creator = await this.userRepository.findById(creatorId);
         if (creator) {
           senderName = creator.getName();
@@ -192,44 +196,26 @@ export class NotificationListener {
         }
       }
 
-      const displaySenderName = senderName;
-      const title = roomTitle;
+      const displaySenderName = senderName?.trim() || 'Ai đó';
+      const title = roomTitle?.trim() || 'Nhóm chat mới';
       const content = `${displaySenderName} đã thêm bạn vào nhóm "${title}".`;
 
-      const recipients = memberIds.filter((id) => id && id !== creatorId);
-
-      const results = await Promise.allSettled(
-        recipients.map(async (recipientId) => {
-          const notification = await this.notificationGrpcClient.createNotification({
-            recipientId,
-            senderId: creatorId,
-            senderName: displaySenderName,
-            senderAvatar,
-            type: NotificationType.NEW_ROOM,
-            title,
-            content,
-            metadata: {
-              roomId,
-            },
-          });
-
-          this.websocketService.server
-            ?.to(recipientId)
-            ?.emit(
-              NOTIFICATION_SOCKET_EVENTS.RECEIVE_NOTIFICATION,
-              notification,
-            );
-        }),
+      await this.rabbitmqService.publish(
+        RABBITMQ_TOPOLOGY.EXCHANGES.NOTIFICATION_EVENTS,
+        `notification.${NotificationType.NEW_ROOM.toLowerCase()}`,
+        {
+          recipientIds: recipients,
+          senderId: creatorId,
+          senderName: displaySenderName,
+          senderAvatar: senderAvatar || undefined,
+          type: NotificationType.NEW_ROOM,
+          title,
+          content,
+          metadata: {
+            roomId,
+          },
+        },
       );
-
-      results.forEach((result, index) => {
-        if (result.status === 'rejected') {
-          this.logger.error(
-            `Error creating room.created notification for ${recipients[index]}`,
-            result.reason,
-          );
-        }
-      });
     } catch (error) {
       this.logger.error('Error handling room.created event', error);
     }
@@ -245,32 +231,34 @@ export class NotificationListener {
   }): Promise<void> {
     try {
       const { room, actorId, targetUserId, action, buildContent } = params;
-      if (!room || !actorId || !targetUserId) return;
+      if (!room || !actorId || !targetUserId || actorId === targetUserId) {
+        return;
+      }
 
       const actor = (room.members || []).find(
         (member) => member.userId === actorId,
       );
-      const displaySenderName = actor?.name || 'Quản trị viên';
-      const title = room.title || 'Nhóm';
+      const displaySenderName = actor?.name?.trim() || 'Quản trị viên';
+      const title = room.title?.trim() || 'Nhóm';
       const content = buildContent(displaySenderName, title);
 
-      const notification = await this.notificationGrpcClient.createNotification({
-        recipientId: targetUserId,
-        senderId: actorId,
-        senderName: displaySenderName,
-        senderAvatar: actor?.avatar ?? undefined,
-        type: NotificationType.ROOM_ACTION,
-        title,
-        content,
-        metadata: {
-          roomId: room.id,
-          action,
+      await this.rabbitmqService.publish(
+        RABBITMQ_TOPOLOGY.EXCHANGES.NOTIFICATION_EVENTS,
+        `notification.${NotificationType.ROOM_ACTION.toLowerCase()}`,
+        {
+          recipientId: targetUserId,
+          senderId: actorId,
+          senderName: displaySenderName,
+          senderAvatar: actor?.avatar || undefined,
+          type: NotificationType.ROOM_ACTION,
+          title,
+          content,
+          metadata: {
+            roomId: room.id,
+            action,
+          },
         },
-      });
-
-      this.websocketService.server
-        ?.to(targetUserId)
-        ?.emit(NOTIFICATION_SOCKET_EVENTS.RECEIVE_NOTIFICATION, notification);
+      );
     } catch (error) {
       this.logger.error(`Error handling ${params.eventName} event`, error);
     }

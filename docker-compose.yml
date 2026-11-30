@@ -93,7 +93,6 @@ services:
       - MONGO_URI=mongodb://host.docker.internal:27017/nano-box
       - REDIS_HOST=redis
       - UPLOAD_GRPC_URL=upload-service:50052
-      - NOTIFICATION_GRPC_URL=notification-service:50053
       - RABBITMQ_URL=amqp://${RABBITMQ_DEFAULT_USER:-nanobox}:${RABBITMQ_DEFAULT_PASS:-nanobox_secret}@rabbitmq:5672
     depends_on:
       redis:
@@ -184,8 +183,6 @@ services:
       - ./services/notification/.env
     environment:
       - PORT=5052
-      - GRPC_PORT=50053
-      - GRPC_HOST=0.0.0.0
       - MONGO_URI=mongodb://notification-db:27017/nano-box-notification
       - RABBITMQ_URL=amqp://${RABBITMQ_DEFAULT_USER:-nanobox}:${RABBITMQ_DEFAULT_PASS:-nanobox_secret}@rabbitmq:5672
     depends_on:
