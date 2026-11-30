@@ -6,6 +6,8 @@ ssl
 
 docs/
 
+*.env
+
 monitoring/.env
 backups/
 *.gz

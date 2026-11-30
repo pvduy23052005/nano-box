@@ -59,7 +59,7 @@ services:
     hostname: rabbitmq
     restart: unless-stopped
     env_file:
-      - ./backend/.env
+      - ./rabbitmq/.env
     expose:
       - "5672"
     volumes:

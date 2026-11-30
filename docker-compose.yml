@@ -55,9 +55,8 @@ services:
     ports:
       - "5672:5672"
       - "15672:15672"
-    environment:
-      - RABBITMQ_DEFAULT_USER=${RABBITMQ_DEFAULT_USER:-nanobox}
-      - RABBITMQ_DEFAULT_PASS=${RABBITMQ_DEFAULT_PASS:-nanobox_secret}
+    env_file:
+      - ./rabbitmq/.env
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
     networks:
@@ -93,7 +92,7 @@ services:
       - MONGO_URI=mongodb://host.docker.internal:27017/nano-box
       - REDIS_HOST=redis
       - UPLOAD_GRPC_URL=upload-service:50052
-      - RABBITMQ_URL=amqp://${RABBITMQ_DEFAULT_USER:-nanobox}:${RABBITMQ_DEFAULT_PASS:-nanobox_secret}@rabbitmq:5672
+      - RABBITMQ_HOST=rabbitmq
     depends_on:
       redis:
         condition: service_healthy
@@ -184,7 +183,7 @@ services:
     environment:
       - PORT=5052
       - MONGO_URI=mongodb://notification-db:27017/nano-box-notification
-      - RABBITMQ_URL=amqp://${RABBITMQ_DEFAULT_USER:-nanobox}:${RABBITMQ_DEFAULT_PASS:-nanobox_secret}@rabbitmq:5672
+      - RABBITMQ_HOST=rabbitmq
     depends_on:
       notification-db:
         condition: service_healthy
@@ -217,7 +216,7 @@ services:
       - ./backend/.env
     environment:
       - PORT=5053
-      - RABBITMQ_URL=amqp://${RABBITMQ_DEFAULT_USER:-nanobox}:${RABBITMQ_DEFAULT_PASS:-nanobox_secret}@rabbitmq:5672
+      - RABBITMQ_HOST=rabbitmq
     depends_on:
       rabbitmq:
         condition: service_healthy

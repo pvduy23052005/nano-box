@@ -7,16 +7,29 @@ export const RABBITMQ_TOPOLOGY = {
   },
 } as const;
 
-export const rabbitmqConfig = registerAs('rabbitmq', () => {
+function resolveRabbitmqUrl(): string {
   const isProd = process.env.NODE_ENV === 'production';
-  const url = process.env.RABBITMQ_URL;
+  const rawUrl = process.env.RABBITMQ_URL;
 
-  if (isProd && !url) {
+  if (isProd && !rawUrl) {
     throw new Error('RABBITMQ_URL is required in production');
   }
 
-  return {
-    url: url || 'amqp://nanobox:nanobox_secret@localhost:5672',
-    prefetchCount: parseInt(process.env.RABBITMQ_PREFETCH || '10', 10),
-  };
-});
+  const baseUrl = rawUrl || 'amqp://nanobox:nanobox_secret@localhost:5672';
+  const hostOverride = process.env.RABBITMQ_HOST?.trim();
+  if (!hostOverride) {
+    return baseUrl;
+  }
+
+  const parsed = new URL(baseUrl);
+  parsed.hostname = hostOverride;
+  if (parsed.hostname !== hostOverride.toLowerCase()) {
+    throw new Error(`Invalid RABBITMQ_HOST: "${hostOverride}"`);
+  }
+  return parsed.toString();
+}
+
+export const rabbitmqConfig = registerAs('rabbitmq', () => ({
+  url: resolveRabbitmqUrl(),
+  prefetchCount: parseInt(process.env.RABBITMQ_PREFETCH || '10', 10),
+}));
