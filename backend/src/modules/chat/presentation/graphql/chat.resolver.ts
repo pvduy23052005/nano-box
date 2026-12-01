@@ -25,7 +25,7 @@ export class ChatResolver {
     private readonly addEmojiMessageUseCase: AddEmojiMessageUseCase,
     private readonly webSocketService: WebsocketService,
     private readonly eventEmitter: EventEmitter2,
-  ) {}
+  ) { }
 
   @Query(() => MessagesPagePayload)
   async getMessages(
@@ -76,9 +76,7 @@ export class ChatResolver {
     });
 
     const server = this.webSocketService.server;
-    if (server && memberIds.length) {
-      server.to(memberIds).emit(CHAT_SOCKET_EVENTS.RECEIVE_MESSAGE, message);
-    }
+    server.to(memberIds).emit(CHAT_SOCKET_EVENTS.RECEIVE_MESSAGE, message);
 
     if (message.mentionedUserIds && message.mentionedUserIds.length > 0) {
       this.eventEmitter.emit(NOTIFICATION_EVENTS.MESSAGE_MENTION, {
