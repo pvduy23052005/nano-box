@@ -1,34 +1,12 @@
 "use client";
 
-import { useEditor, EditorContent } from "@tiptap/react";
+import { useEffect, useRef } from "react";
+import { useEditor, EditorContent, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import UnderlineExtension from "@tiptap/extension-underline";
 import LinkExtension from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
 import Mention from "@tiptap/extension-mention";
-
-import { useSendMessage } from "../hooks/useSendMessage";
-import { useSendTyping } from "../hooks/useSendTyping";
-import { useRoomStore } from "../../room/stores/useRoomStore";
-import { useGetRoomDetail } from "../../room/hooks/useGetRoomDetail";
-import {
-  clearSuggestionMembers,
-  isMentionSuggestionOpen,
-  mentionSuggestion,
-  updateSuggestionMembers,
-} from "./mention/suggestion";
-import { MentionSuggestionItem } from "./mention/MentionList";
-import { Button } from "@/src/components/ui/button";
-import { Separator } from "@/src/components/ui/separator";
-import { cn } from "@/src/lib/utils";
-import ChatEmojiPicker from "./ChatEmojiPicker";
-import ChatImagePreview, {
-  PendingImage,
-  UploadStatus,
-} from "./ChatImagePreview";
-import { uploadTempFile } from "@/src/services/upload.service";
-import { useChatDropStore } from "../stores/useChatDropStore";
-import { useRef, useState, useEffect } from "react";
 import {
   AtSign,
   FileText,
@@ -44,17 +22,65 @@ import {
   Image as ImageIcon,
 } from "lucide-react";
 
+import { Button } from "@/src/components/ui/button";
+import { Separator } from "@/src/components/ui/separator";
+import { cn } from "@/src/lib/utils";
+
+import { useSendMessage } from "../hooks/useSendMessage";
+import { useSendTyping } from "../hooks/useSendTyping";
+import { useChatAttachments } from "../hooks/useChatAttachments";
+import { useRoomStore } from "../../room/stores/useRoomStore";
+import { useGetRoomDetail } from "../../room/hooks/useGetRoomDetail";
+import {
+  clearSuggestionMembers,
+  isMentionSuggestionOpen,
+  mentionSuggestion,
+  updateSuggestionMembers,
+} from "./mention/suggestion";
+import { MentionSuggestionItem } from "./mention/MentionList";
+import ChatEmojiPicker from "./ChatEmojiPicker";
+import ChatImagePreview from "./ChatImagePreview";
+
+function hasMentionNode(doc: Editor["state"]["doc"]): boolean {
+  let found = false;
+  doc.descendants((node) => {
+    if (node.type.name === "mention") {
+      found = true;
+      return false;
+    }
+  });
+  return found;
+}
+
+function extractMentionedUserIds(editor: Editor): string[] {
+  const mentionedUserIds: string[] = [];
+  editor.state.doc.descendants((node) => {
+    if (node.type.name === "mention") {
+      const id = node.attrs.id;
+      if (typeof id === "string" && id) {
+        mentionedUserIds.push(id);
+      }
+    }
+  });
+  return Array.from(new Set(mentionedUserIds));
+}
+
 export default function ChatFooter() {
   const activeRoomId = useRoomStore((state) => state.activeRoomId);
   const { room } = useGetRoomDetail(activeRoomId);
   const { sendMessage } = useSendMessage();
   const { sendTyping, stopTyping } = useSendTyping(activeRoomId ?? undefined);
+  const {
+    images,
+    hasValidAttachments,
+    hasPendingValidAttachments,
+    handleSelectFiles,
+    handleFileInputChange,
+    handleRemoveImage,
+    consumePendingAttachments,
+  } = useChatAttachments({ enabled: Boolean(activeRoomId) });
   const fileInputRef = useRef<HTMLInputElement>(null);
   const docInputRef = useRef<HTMLInputElement>(null);
-  const [images, setImages] = useState<PendingImage[]>([]);
-  const uploadPromisesRef = useRef(
-    new Map<string, Promise<{ tempKey: string; url: string } | null>>(),
-  );
 
   useEffect(() => {
     if (!activeRoomId || !room?.members) {
@@ -79,90 +105,6 @@ export default function ChatFooter() {
       clearSuggestionMembers(activeRoomId);
     };
   }, [room?.members, activeRoomId]);
-
-  const handleSelectFiles = (files: File[]) => {
-    if (!files.length) return;
-
-    const newImages: PendingImage[] = files.map((file) => {
-      const isImg = file.type.startsWith("image/");
-      const objectUrl = URL.createObjectURL(file);
-      const previewUrl = isImg
-        ? objectUrl
-        : `${objectUrl}#name=${encodeURIComponent(file.name)}&size=${file.size}`;
-
-      return {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        file,
-        previewUrl,
-        status: UploadStatus.UPLOADING,
-      };
-    });
-
-    setImages((prev) => [...prev, ...newImages]);
-
-    newImages.forEach((item) => {
-      const promise = uploadTempFile(item.file)
-        .then((result) => {
-          setImages((prev) =>
-            prev.map((img) =>
-              img.id === item.id
-                ? {
-                    ...img,
-                    status: UploadStatus.SUCCESS,
-                    uploadedUrl: result.url,
-                    tempKey: result.tempKey,
-                  }
-                : img,
-            ),
-          );
-          return result;
-        })
-        .catch((err: unknown) => {
-          const errorMsg =
-            err instanceof Error ? err.message : "Tải ảnh thất bại";
-          setImages((prev) =>
-            prev.map((img) =>
-              img.id === item.id
-                ? { ...img, status: UploadStatus.ERROR, errorMessage: errorMsg }
-                : img,
-            ),
-          );
-          return null;
-        });
-
-      uploadPromisesRef.current.set(item.id, promise);
-    });
-  };
-
-  const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      handleSelectFiles(Array.from(e.target.files));
-      e.target.value = "";
-    }
-  };
-
-  const handleRemoveImage = (id: string) => {
-    uploadPromisesRef.current.delete(id);
-    setImages((prev) => {
-      const target = prev.find((img) => img.id === id);
-      if (target?.previewUrl) {
-        URL.revokeObjectURL(target.previewUrl.split("#")[0]);
-      }
-      return prev.filter((img) => img.id !== id);
-    });
-  };
-
-  const handleSelectFilesRef = useRef(handleSelectFiles);
-  useEffect(() => {
-    handleSelectFilesRef.current = handleSelectFiles;
-  });
-
-  useEffect(() => {
-    const unregister = useChatDropStore
-      .getState()
-      .registerDropHandler((files) => handleSelectFilesRef.current(files));
-    return unregister;
-  }, []);
 
   const handleSendRef = useRef<() => void>(() => {});
 
@@ -208,8 +150,8 @@ export default function ChatFooter() {
           const textContent = view.state.doc.textContent.trim();
           if (
             !textContent &&
-            view.state.doc.content.size <= 2 &&
-            images.length === 0
+            !hasMentionNode(view.state.doc) &&
+            !hasPendingValidAttachments()
           ) {
             return true;
           }
@@ -218,7 +160,8 @@ export default function ChatFooter() {
         }
         return false;
       },
-      handlePaste: (view, event) => {
+      handlePaste: (_view, event) => {
+        if (!activeRoomId) return false;
         const items = event.clipboardData?.items;
         if (!items) return false;
         const pastedFiles: File[] = [];
@@ -233,7 +176,8 @@ export default function ChatFooter() {
         }
         return false;
       },
-      handleDrop: (view, event) => {
+      handleDrop: (_view, event) => {
+        if (!activeRoomId) return false;
         const files = event.dataTransfer?.files;
         if (files && files.length > 0) {
           event.preventDefault();
@@ -264,54 +208,21 @@ export default function ChatFooter() {
   const handleSend = () => {
     if (!editor || !activeRoomId) return;
     const textContent = editor.getText().trim();
-    const pendingImages = images.filter(
-      (img) => img.status !== UploadStatus.ERROR,
-    );
-
-    if (!textContent && editor.isEmpty && pendingImages.length === 0) return;
+    if (!textContent && !hasValidAttachments) return;
 
     stopTyping();
     const htmlContent = editor.isEmpty ? "" : editor.getHTML();
-
-    const previewUrls = pendingImages.map((img) => img.previewUrl);
-
-    const promises = pendingImages
-      .map((img) => uploadPromisesRef.current.get(img.id))
-      .filter(
-        (p): p is Promise<{ tempKey: string; url: string } | null> => !!p,
-      );
-    pendingImages.forEach((img) => uploadPromisesRef.current.delete(img.id));
-
-    const tempKeysPromise = Promise.all(promises).then((results) =>
-      results
-        .filter(
-          (result): result is { tempKey: string; url: string } =>
-            result !== null,
-        )
-        .map((result) => result.tempKey),
-    );
-
-    const mentionedUserIds: string[] = [];
-    editor.state.doc.descendants((node) => {
-      if (node.type.name === "mention") {
-        const id = node.attrs.id;
-        if (typeof id === "string" && id) {
-          mentionedUserIds.push(id);
-        }
-      }
-    });
-    const uniqueMentionedIds = Array.from(new Set(mentionedUserIds));
+    const attachments = consumePendingAttachments();
+    const mentionedUserIds = extractMentionedUserIds(editor);
 
     editor.commands.clearContent();
-    setImages([]);
 
-    sendMessage(
-      htmlContent,
-      tempKeysPromise,
-      previewUrls,
-      activeRoomId,
-      uniqueMentionedIds,
-    );
+    sendMessage({
+      content: htmlContent,
+      roomId: activeRoomId,
+      mentionedUserIds,
+      ...(attachments ?? {}),
+    });
   };
   useEffect(() => {
     handleSendRef.current = handleSend;
