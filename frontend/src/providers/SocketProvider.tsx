@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import io, { Socket } from "socket.io-client";
 
 interface SocketContextType {
@@ -18,14 +18,10 @@ const SocketContext = createContext<SocketContextType>({
 });
 
 const getSocketUrl = (): string => {
-  if (process.env.NEXT_PUBLIC_SOCKET_URL) {
-    return process.env.NEXT_PUBLIC_SOCKET_URL;
-  }
   if (process.env.NODE_ENV !== "production") {
-    if (typeof window !== "undefined") {
-      return window.location.port === "3000" ? "http://localhost:5050" : "";
-    }
-    return "http://localhost:5050";
+    return typeof window !== "undefined" && window.location.port === "3000"
+      ? "http://localhost:5050"
+      : "";
   }
   return "";
 };
