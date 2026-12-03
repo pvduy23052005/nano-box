@@ -1,34 +1,25 @@
 import { HttpLink, InMemoryCacheConfig } from "@apollo/client";
 import { GRAPHQL_TYPENAMES } from "./constants/graphql.constant";
 
-export const createHttpLink = (token?: string | null) => {
-  const isBrowser = typeof window !== "undefined";
-  let uri: string;
+const DEV_GRAPHQL_URL = "http://localhost:5050/graphql";
+const PROD_INTERNAL_URL = "http://nano-box-backend:5050/graphql";
 
-  if (isBrowser) {
-    uri =
-      process.env.NEXT_PUBLIC_GRAPHQL_API_URL ||
-      process.env.NEXT_PUBLIC_GRAPHQL_URI ||
-      (process.env.NODE_ENV !== "production" && window.location.port === "3000"
-        ? "http://localhost:5050/graphql"
-        : "/graphql");
-  } else {
-    uri =
-      process.env.INTERNAL_GRAPHQL_API_URL ||
-      process.env.NEXT_PUBLIC_GRAPHQL_API_URL ||
-      (process.env.NODE_ENV !== "production"
-        ? "http://localhost:5050/graphql"
-        : "http://nano-box-backend:5050/graphql");
+const resolveGraphqlUri = (): string => {
+  const isDev = process.env.NODE_ENV !== "production";
+
+  if (typeof window === "undefined") {
+    return isDev ? DEV_GRAPHQL_URL : PROD_INTERNAL_URL;
   }
 
-  return new HttpLink({
-    uri,
-    credentials: "include",
-    headers: {
-      ...(token ? { authorization: `Bearer ${token}` } : {}),
-    },
-  });
+  return isDev ? DEV_GRAPHQL_URL : "/graphql";
 };
+
+export const createHttpLink = (token?: string | null): HttpLink =>
+  new HttpLink({
+    uri: resolveGraphqlUri(),
+    credentials: "include",
+    headers: token ? { authorization: `Bearer ${token}` } : {},
+  });
 
 export const cacheConfig: InMemoryCacheConfig = {
   typePolicies: {
