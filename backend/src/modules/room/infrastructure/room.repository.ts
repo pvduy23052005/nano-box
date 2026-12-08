@@ -18,7 +18,7 @@ import {
   Message,
   MessageDocument,
 } from '../../chat/infrastructure/database/message.schema';
-import { DomainValidationException } from 'src/common/customs/domain-validation.exception';
+import { DomainValidationException } from 'src/infrastructure/common/customs/domain-validation.exception';
 
 type RoomFilterQuery = Parameters<typeof sanitizeFilter<Room>>[0];
 

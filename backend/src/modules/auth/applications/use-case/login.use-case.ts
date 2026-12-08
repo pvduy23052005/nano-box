@@ -1,4 +1,4 @@
-import { DomainValidationException } from 'src/common/customs/domain-validation.exception';
+import { DomainValidationException } from 'src/infrastructure/common/customs/domain-validation.exception';
 import { IPasswordHasher } from 'src/modules/user/applications/ports/password-hasher.port';
 import { UserRepositoryAdapter } from 'src/modules/user/applications/ports/user.port';
 import { UserStatus } from 'src/modules/user/domain/user.type';

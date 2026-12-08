@@ -1,4 +1,4 @@
-import { DomainValidationException } from 'src/common/customs/domain-validation.exception';
+import { DomainValidationException } from 'src/infrastructure/common/customs/domain-validation.exception';
 
 import { MemberRole, MemberStatus, RoomType } from '../../../domain/chat.enum';
 import { RoomEntity } from '../../../domain/room.entity';

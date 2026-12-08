@@ -1,5 +1,5 @@
 import { MessageReactionType, MessageType } from './message.type';
-import { DomainValidationException } from 'src/common/customs/domain-validation.exception';
+import { DomainValidationException } from 'src/infrastructure/common/customs/domain-validation.exception';
 
 export const MAX_MESSAGE_CONTENT_LENGTH = 5000;
 export const MAX_EMOJI_LENGTH = 16;

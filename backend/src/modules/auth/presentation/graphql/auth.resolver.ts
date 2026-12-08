@@ -1,7 +1,7 @@
 import { Logger, UseGuards } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { Args, Context, Mutation, Resolver } from '@nestjs/graphql';
-import { extractClientIp } from 'src/common/utils/client-ip.util';
+import { extractClientIp } from 'src/infrastructure/common/utils/client-ip.util';
 import { LoginGoogleUseCase } from '../../applications/use-case/login-google.use-case';
 import { LoginUseCase } from '../../applications/use-case/login.use-case';
 import { AuthAuditAction } from '../constants/auth-audit.constant';

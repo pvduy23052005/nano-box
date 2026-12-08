@@ -16,7 +16,7 @@ import {
   UserDocument,
 } from '../../user/infrastructure/databases/user.schema';
 import { UserProfile } from 'src/modules/user/applications/dto/user.dto';
-import { escapeRegex } from 'src/common/utils/regex.util';
+import { escapeRegex } from 'src/infrastructure/common/utils/regex.util';
 
 interface PopulatedRequester {
   _id: Types.ObjectId | string;

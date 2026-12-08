@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import 'multer';
-import { AuthGuard } from 'src/common/guards/auth.guard';
+import { AuthGuard } from 'src/infrastructure/common/guards/auth.guard';
 import { UploadThrottlerGuard } from './guards/upload-throttler.guard';
 import { UploadFileUseCase } from '../../applications/use-case/upload-file.use-case';
 import { UploadTempFileUseCase } from '../../applications/use-case/upload-temp-file.use-case';

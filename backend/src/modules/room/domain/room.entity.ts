@@ -6,7 +6,7 @@ import {
   RoomMemberProps,
   RoomProps,
 } from './room.type';
-import { DomainValidationException } from 'src/common/customs/domain-validation.exception';
+import { DomainValidationException } from 'src/infrastructure/common/customs/domain-validation.exception';
 
 interface CreateRoomEntityData {
   id?: string;

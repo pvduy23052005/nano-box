@@ -2,7 +2,7 @@ import { RoomRepositoryAdapter } from '../ports/room.ports';
 import { FriendshipRepositoryAdapter } from 'src/modules/friendship/applications/ports/friendship.port';
 import { RoomEntity } from '../../domain/room.entity';
 import { RoomProps } from '../../domain/room.type';
-import { DomainValidationException } from 'src/common/customs/domain-validation.exception';
+import { DomainValidationException } from 'src/infrastructure/common/customs/domain-validation.exception';
 
 export interface AddMemberToRoomInputProps {
   roomId: string;

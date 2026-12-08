@@ -1,8 +1,8 @@
 import { randomUUID } from 'crypto';
 import { Params } from 'nestjs-pino';
 import { startTime } from 'pino-http';
-import { extractClientIp } from 'src/common/utils/client-ip.util';
-import { getGraphQLInfo } from 'src/common/utils/graphql-logger.util';
+import { extractClientIp } from 'src/infrastructure/common/utils/client-ip.util';
+import { getGraphQLInfo } from 'src/infrastructure/common/utils/graphql-logger.util';
 
 const SLOW_REQUEST_THRESHOLD_MS = 1000;
 

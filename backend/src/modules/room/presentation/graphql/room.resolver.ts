@@ -5,8 +5,8 @@ import {
   type RoomCreatedEventPayload,
 } from 'src/modules/notification/presentation/listener/notification.event';
 import { ROOM_EVENTS } from '../event/room.event';
-import { CurrentUser } from 'src/common/customs/current-user.decorator';
-import { AuthGuard } from 'src/common/guards/auth.guard';
+import { CurrentUser } from 'src/infrastructure/common/customs/current-user.decorator';
+import { AuthGuard } from 'src/infrastructure/common/guards/auth.guard';
 import { RoomOutput } from '../dto/room.output';
 import { CreateSingleRoomUseCase } from '../../application/use-cases/create-single-room';
 import { GetRoomsByStatusUseCase } from '../../application/use-cases/get-rooms-by-status';

@@ -1,6 +1,6 @@
 import { UserEntity } from '../user.entity';
 import { UserStatus } from '../user.type';
-import { DomainValidationException } from 'src/common/customs/domain-validation.exception';
+import { DomainValidationException } from 'src/infrastructure/common/customs/domain-validation.exception';
 
 const makeRestoredUser = (
   overrides: Partial<Parameters<typeof UserEntity.restore>[0]> = {},

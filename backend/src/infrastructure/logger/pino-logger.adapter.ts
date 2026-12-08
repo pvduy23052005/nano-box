@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
-import { ILogger } from 'src/common/ports/logger.port';
+import { ILogger } from 'src/infrastructure/common/ports/logger.port';
 
 @Injectable()
 export class PinoLoggerAdapter implements ILogger {

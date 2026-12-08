@@ -1,4 +1,4 @@
-import { DomainValidationException } from 'src/common/customs/domain-validation.exception';
+import { DomainValidationException } from 'src/infrastructure/common/customs/domain-validation.exception';
 import { UserEntity } from 'src/modules/user/domain/user.entity';
 import { UserRepositoryAdapter } from 'src/modules/user/applications/ports/user.port';
 import { FriendshipEntity } from '../../../domain/friendship.entity';

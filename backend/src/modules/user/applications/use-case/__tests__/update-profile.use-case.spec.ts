@@ -2,7 +2,7 @@ import { UpdateProfileUseCase } from '../update-profile.use-case';
 import { UserRepositoryAdapter } from '../../ports/user.port';
 import { UserEntity } from '../../../domain/user.entity';
 import { UserStatus } from '../../../domain/user.type';
-import { DomainValidationException } from 'src/common/customs/domain-validation.exception';
+import { DomainValidationException } from 'src/infrastructure/common/customs/domain-validation.exception';
 
 const makeMockUserRepository = (): jest.Mocked<UserRepositoryAdapter> => ({
   findByEmail: jest.fn(),

@@ -1,5 +1,5 @@
 import { Field, ID, ObjectType } from '@nestjs/graphql';
-import { BasePayload } from 'src/common/customs/base.payload';
+import { BasePayload } from 'src/infrastructure/common/customs/base.payload';
 
 @ObjectType()
 export class User {

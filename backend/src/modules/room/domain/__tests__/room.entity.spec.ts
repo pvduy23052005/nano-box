@@ -1,6 +1,6 @@
 import { RoomEntity } from '../room.entity';
 import { MemberRole, MemberStatus, RoomType } from '../chat.enum';
-import { DomainValidationException } from 'src/common/customs/domain-validation.exception';
+import { DomainValidationException } from 'src/infrastructure/common/customs/domain-validation.exception';
 
 describe('RoomEntity', () => {
   describe('createSingleRoom', () => {

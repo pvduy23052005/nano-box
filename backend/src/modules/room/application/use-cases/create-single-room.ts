@@ -1,4 +1,4 @@
-import { DomainValidationException } from 'src/common/customs/domain-validation.exception';
+import { DomainValidationException } from 'src/infrastructure/common/customs/domain-validation.exception';
 import { UserRepositoryAdapter } from 'src/modules/user/applications/ports/user.port';
 import { RoomRepositoryAdapter } from '../ports/room.ports';
 import { RoomEntity } from '../../domain/room.entity';

@@ -1,7 +1,7 @@
 import { RoomRepositoryAdapter } from '../ports/room.ports';
 import { RoomProps } from '../../domain/room.type';
 import { MemberStatus } from '../../domain/chat.enum';
-import { DomainValidationException } from 'src/common/customs/domain-validation.exception';
+import { DomainValidationException } from 'src/infrastructure/common/customs/domain-validation.exception';
 
 export class GetRoomsByStatusUseCase {
   constructor(private readonly roomRepository: RoomRepositoryAdapter) {}
