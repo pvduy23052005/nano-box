@@ -3,7 +3,7 @@ import { RoomRepositoryAdapter } from '../../ports/room.ports';
 import { RoomProps } from '../../../domain/room.type';
 import { RoomType, MemberRole, MemberStatus } from '../../../domain/chat.enum';
 import { RoomEntity } from '../../../domain/room.entity';
-import { DomainValidationException } from 'src/common/customs/domain-validation.exception';
+import { DomainValidationException } from 'src/infrastructure/common/customs/domain-validation.exception';
 
 const makeMockRoomRepository = (): jest.Mocked<RoomRepositoryAdapter> => ({
   save: jest.fn(),

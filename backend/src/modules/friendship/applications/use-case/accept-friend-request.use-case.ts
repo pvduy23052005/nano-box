@@ -1,4 +1,4 @@
-import { DomainValidationException } from 'src/common/customs/domain-validation.exception';
+import { DomainValidationException } from 'src/infrastructure/common/customs/domain-validation.exception';
 import { FriendshipProps } from '../../domain/friendship.type';
 import { FriendshipRepositoryAdapter } from '../ports/friendship.port';
 import { EnsureFriendRoomUseCase } from 'src/modules/room/application/use-cases/ensure-friend-room.use-case';

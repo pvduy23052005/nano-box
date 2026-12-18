@@ -1,7 +1,7 @@
 import { UseGuards } from '@nestjs/common';
 import { Args, Float, Int, Mutation, Query, Resolver } from '@nestjs/graphql';
-import { CurrentUser } from 'src/common/customs/current-user.decorator';
-import { AuthGuard } from 'src/common/guards/auth.guard';
+import { CurrentUser } from 'src/infrastructure/common/customs/current-user.decorator';
+import { AuthGuard } from 'src/infrastructure/common/guards/auth.guard';
 import {
   NotificationPayload,
   NotificationsPagePayload,

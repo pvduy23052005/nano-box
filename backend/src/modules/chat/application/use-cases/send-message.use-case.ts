@@ -1,4 +1,4 @@
-import { DomainValidationException } from 'src/common/customs/domain-validation.exception';
+import { DomainValidationException } from 'src/infrastructure/common/customs/domain-validation.exception';
 import { MessageEntity } from '../../domain/message.entity';
 import { MessageType } from '../../domain/message.type';
 import { MessageRepositoryAdapter } from '../ports/message.port';

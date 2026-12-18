@@ -4,7 +4,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { UserEntity } from 'src/modules/user/domain/user.entity';
 import { UserRepositoryAdapter } from 'src/modules/user/applications/ports/user.port';
 import { User, UserDocument } from './user.schema';
-import { escapeRegex } from 'src/common/utils/regex.util';
+import { escapeRegex } from 'src/infrastructure/common/utils/regex.util';
 import { UserStatus } from 'src/modules/user/domain/user.type';
 
 interface UserDocLike {

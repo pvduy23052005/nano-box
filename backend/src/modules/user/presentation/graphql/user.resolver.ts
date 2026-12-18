@@ -1,7 +1,7 @@
 import { UseGuards } from '@nestjs/common';
 import { Resolver, Query, Args, Mutation, Int } from '@nestjs/graphql';
-import { AuthGuard } from 'src/common/guards/auth.guard';
-import { CurrentUser } from 'src/common/customs/current-user.decorator';
+import { AuthGuard } from 'src/infrastructure/common/guards/auth.guard';
+import { CurrentUser } from 'src/infrastructure/common/customs/current-user.decorator';
 import { GetMeUseCase } from '../../applications/use-case/get-me.use-case';
 import { GetUsersUseCase } from '../../applications/use-case/get-users.use-case';
 import { RegisterUseCase } from '../../applications/use-case/register.use-case';

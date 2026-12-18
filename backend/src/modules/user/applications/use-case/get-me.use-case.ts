@@ -1,4 +1,4 @@
-import { DomainValidationException } from 'src/common/customs/domain-validation.exception';
+import { DomainValidationException } from 'src/infrastructure/common/customs/domain-validation.exception';
 import { UserProfile } from '../dto/user.dto';
 import { UserRepositoryAdapter } from '../ports/user.port';
 

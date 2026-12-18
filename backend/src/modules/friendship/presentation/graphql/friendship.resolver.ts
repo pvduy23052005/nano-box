@@ -6,10 +6,10 @@ import {
   AcceptFriendRequestPayload,
 } from '../dto/friendship.payload';
 import { UseGuards } from '@nestjs/common';
-import { AuthGuard } from 'src/common/guards/auth.guard';
+import { AuthGuard } from 'src/infrastructure/common/guards/auth.guard';
 import { FriendshipStatus } from '../../domain/friendship.type';
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
-import { CurrentUser } from 'src/common/customs/current-user.decorator';
+import { CurrentUser } from 'src/infrastructure/common/customs/current-user.decorator';
 import { SendFriendRequestUseCase } from '../../applications/use-case/send-friend-request.use-case';
 import { GetReceivedFriendRequestsUseCase } from '../../applications/use-case/get-received-friend-requests.use-case';
 import { CancelFriendRequestUseCase } from '../../applications/use-case/cancel-friend-request.use-case';
@@ -20,7 +20,7 @@ import { FRIENDSHIP_INTERNAL_EVENTS } from '../gateway/friendship.event';
 import { NOTIFICATION_EVENTS } from 'src/modules/notification/presentation/listener/notification.event';
 import { GetFriendsUseCase } from '../../applications/use-case/get-friends.use-case';
 import { UserProfilePayload } from 'src/modules/user/presentation/dto/profile.payload';
-import { ParseObjectIdPipe } from 'src/common/pipes/parse-object-id.pipe';
+import { ParseObjectIdPipe } from 'src/infrastructure/common/pipes/parse-object-id.pipe';
 
 @Resolver()
 @UseGuards(AuthGuard)

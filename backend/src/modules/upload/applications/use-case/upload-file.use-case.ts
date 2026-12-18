@@ -1,4 +1,4 @@
-import { DomainValidationException } from 'src/common/customs/domain-validation.exception';
+import { DomainValidationException } from 'src/infrastructure/common/customs/domain-validation.exception';
 import { UploadAdapter } from '../ports/upload.port';
 import { UploadResponseDto } from '../dto/upload-response.dto';
 import { FileUploadInput } from '../dto/file-upload.input';
