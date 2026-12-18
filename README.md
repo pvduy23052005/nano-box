@@ -24,6 +24,7 @@ Nano Box là ứng dụng trò chuyện và cộng tác trực tuyến thời gi
 ## Tính năng chính
 
 ### Trò chuyện & Cộng tác thời gian thực
+
 - **Direct Messages (1-1) & Group Chat**: Trò chuyện trực tiếp hoặc tạo phòng chat nhóm linh hoạt.
 - **WebSocket độ trễ thấp**: Đồng bộ tin nhắn tức thì, trạng thái gửi/nhận và sự kiện thời gian thực.
 - **Trình soạn thảo văn bản giàu tính năng (Rich Text)**: Tích hợp Tiptap Editor hỗ trợ định dạng chữ, chèn liên kết, mention người dùng (@mention) và bộ chọn Emoji tiện lợi.
@@ -31,18 +32,20 @@ Nano Box là ứng dụng trò chuyện và cộng tác trực tuyến thời gi
 - **Xem ảnh & Đính kèm đa phương tiện**: Hỗ trợ xem ảnh phóng to với Lightbox (`yet-another-react-lightbox`), đính kèm tệp tin lưu trữ an toàn trên Cloudflare R2 / S3.
 
 ### Mạng xã hội & Quan hệ bạn bè
+
 - **Hệ thống kết bạn**: Gửi lời mời kết bạn, chấp nhận, từ chối hoặc hủy kết bạn.
 - **Danh sách & Trạng thái người dùng**: Hiển thị danh sách bạn bè, thông tin cá nhân.
 - **Quản lý phòng (Room Management)**: Phân quyền vai trò (Admin / Member), thêm hoặc xóa thành viên khỏi nhóm chat.
 
 ### Thông báo & Bảo mật
+
 - **Real-time Notifications**: Nhận thông báo tức thì khi có tin nhắn mới hoặc lời mời kết bạn qua WebSocket và Toast (`sonner`).
 - **Xác thực đa phương thức (Auth)**: Hỗ trợ xác thực truyền thống (Email/Password kèm JWT lưu an toàn qua HttpOnly Cookie) và đăng nhập nhanh bằng **Google OAuth**.
 - **Data Validation & Sanitization**: Toàn bộ dữ liệu đầu vào được kiểm định chặt chẽ bằng `class-validator` (Backend) và `zod` (Frontend), lọc mã độc XSS bằng DOMPurify.
 
 ---
 
-## Kiến trúc hệ thống (System Architecture)
+## Kiến trúc hệ thống
 
 Hệ thống Backend được thiết kế tuân thủ nghiêm ngặt theo **Clean Architecture** với quy tắc phụ thuộc một chiều (The Dependency Rule), tách biệt hoàn toàn nghiệp vụ cốt lõi khỏi database, framework và các công cụ bên ngoài:
 
@@ -78,9 +81,10 @@ flowchart TD
 
 ---
 
-## Công nghệ sử dụng (Tech Stack)
+## Công nghệ sử dụng
 
 ### Frontend
+
 - **Framework**: [Next.js 16](https://nextjs.org/) (App Router), [React 19](https://react.dev/)
 - **UI & Styling**: [Tailwind CSS v4](https://tailwindcss.com/), [shadcn/ui](https://ui.shadcn.com/) (Base Nova primitive với `@base-ui/react`), [Lucide React](https://lucide.dev/)
 - **API Client**: [Apollo Client 4](https://www.apollographql.com/docs/react/) kết hợp `@graphql-codegen` tạo type-safe queries/mutations
@@ -89,6 +93,7 @@ flowchart TD
 - **Editor & Hiệu ứng**: [Tiptap](https://tiptap.dev/), `@tanstack/react-virtual`, `yet-another-react-lightbox`, `emoji-picker-react`
 
 ### Backend
+
 - **Framework**: [NestJS 11](https://nestjs.com/)
 - **Kiến trúc**: Clean Architecture
 - **API & Giao thức**: [GraphQL](https://graphql.org/) (Apollo Server & Nest GraphQL), [WebSockets](https://socket.io/) (Socket.io Gateway)
@@ -98,13 +103,14 @@ flowchart TD
 - **Lưu trữ tệp (Storage)**: Cloudflare R2 / S3 API via `aws4fetch` & `multer`
 
 ### Hạ tầng & Vận hành
+
 - **Docker & Docker Compose**: Quản lý và khởi chạy các dịch vụ (Frontend, Backend, Nginx).
 - **Nginx**: Reverse proxy điều hướng request và kết nối WebSocket.
 - **Loki & Grafana**: Thu thập và xem log tập trung của các container.
 
 ---
 
-## Giám sát hệ thống (Monitoring)
+## Giám sát hệ thống
 
 Dự án thiết lập sẵn công cụ thu thập và xem log cơ bản từ các container thông qua **Promtail, Loki và Grafana**:
 
@@ -117,11 +123,13 @@ flowchart LR
 ```
 
 ### Cách thức hoạt động:
+
 - **Promtail**: Đọc log trực tiếp từ Docker và chuyển tiếp về Loki.
 - **Loki**: Lưu trữ log tập trung từ các dịch vụ.
 - **Grafana**: Cung cấp giao diện web trực quan để tìm kiếm và theo dõi log.
 
 ### Khởi chạy dịch vụ giám sát:
+
 ```bash
 # 1. Tạo Docker network dùng chung nếu chưa có
 docker network create nano_network
@@ -131,19 +139,21 @@ docker compose -f docker-compose.monitoring.yml up -d
 ```
 
 ### Cổng truy cập:
-| Dịch vụ | Cổng | URL | Mô tả |
-| :--- | :--- | :--- | :--- |
+
+| Dịch vụ     | Cổng   | URL                     | Mô tả                                   |
+| :---------- | :----- | :---------------------- | :-------------------------------------- |
 | **Grafana** | `3001` | `http://localhost:3001` | Giao diện xem log (đã kết nối sẵn Loki) |
-| **Loki** | `3100` | `http://localhost:3100` | Cổng nhận log từ Promtail |
+| **Loki**    | `3100` | `http://localhost:3100` | Cổng nhận log từ Promtail               |
 
 > **Ví dụ lọc log trên Grafana Explore:**
+>
 > ```logql
 > {container_name="nano-box-backend"}
 > ```
 
 ---
 
-## Cấu trúc dự án (Directory Structure)
+## Cấu trúc dự án
 
 ```
 nano-box/
@@ -182,11 +192,12 @@ nano-box/
 
 ---
 
-## Biến môi trường (Environment Variables)
+## Biến môi trường
 
 Trước khi khởi chạy dự án, hãy chuẩn bị các file cấu hình môi trường tương ứng:
 
 ### Backend (`backend/.env`)
+
 Tạo file `backend/.env` (hoặc sao chép từ `backend/.env.example`) với các thông số sau:
 
 ```env
@@ -212,6 +223,7 @@ R2_PUBLIC_URL=https://pub-your-id.r2.dev
 ```
 
 ### Monitoring (`monitoring/.env`)
+
 Tạo file `monitoring/.env` để cấu hình tài khoản quản trị cho Grafana:
 
 ```env
@@ -225,9 +237,10 @@ GF_USERS_ALLOW_SIGN_UP=false
 
 ---
 
-## Hướng dẫn cài đặt & Khởi chạy (Getting Started)
+## Hướng dẫn cài đặt & Khởi chạy
 
 ### Yêu cầu tiên quyết (Prerequisites)
+
 - [Node.js](https://nodejs.org/) v20+ và trình quản lý gói [pnpm](https://pnpm.io/) (`corepack enable pnpm`)
 - [Docker](https://www.docker.com/) & Docker Compose
 - [MongoDB](https://www.mongodb.com/) (nếu chạy local không qua container)
@@ -254,6 +267,7 @@ docker compose -f docker-compose.monitoring.yml up -d
 ```
 
 Sau khi khởi chạy thành công:
+
 - **Ứng dụng Web**: Truy cập tại [http://localhost](http://localhost) (hoặc qua cổng frontend [http://localhost:3000](http://localhost:3000))
 - **GraphQL Playground / Backend**: [http://localhost:5050/graphql](http://localhost:5050/graphql)
 - **Grafana Dashboard**: [http://localhost:3001](http://localhost:3001)
@@ -265,6 +279,7 @@ Sau khi khởi chạy thành công:
 Nếu bạn cần sửa đổi và phát triển mã nguồn trực tiếp:
 
 #### 1. Chạy Backend
+
 ```bash
 cd backend
 
@@ -277,9 +292,11 @@ pnpm run migrate:up
 # Khởi chạy server ở chế độ watch
 pnpm run dev
 ```
+
 > Backend sẽ lắng nghe tại cổng `http://localhost:5050` (GraphQL endpoint: `http://localhost:5050/graphql`).
 
 #### 2. Chạy Frontend
+
 ```bash
 cd frontend
 
@@ -292,5 +309,5 @@ pnpm run codegen
 # Khởi chạy Next.js dev server
 pnpm dev
 ```
-> Frontend sẽ chạy tại `http://localhost:3000`.
 
+> Frontend sẽ chạy tại `http://localhost:3000`.
