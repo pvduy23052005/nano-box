@@ -20,10 +20,6 @@ on:
         required: false
         type: string
         default: ""
-    secrets:
-      NEXT_PUBLIC_GOOGLE_CLIENT_ID:
-        description: "Google Client ID cho Frontend Next.js build"
-        required: false
 
 permissions:
   contents: read
@@ -69,7 +65,7 @@ jobs:
           tags: ghcr.io/${{ github.repository }}-${{ inputs.service }}:${{ github.sha }}-${{ matrix.arch }}
           cache-from: type=gha,scope=${{ inputs.service }}-${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=${{ inputs.service }}-${{ matrix.arch }}
-          build-args: ${{ secrets.NEXT_PUBLIC_GOOGLE_CLIENT_ID != '' && format('NEXT_PUBLIC_GOOGLE_CLIENT_ID={0}', secrets.NEXT_PUBLIC_GOOGLE_CLIENT_ID) || inputs.build_args }}
+          build-args: ${{ inputs.build_args }}
 
   merge-manifest:
     name: Create Multi-Arch Manifest (${{ inputs.service }})

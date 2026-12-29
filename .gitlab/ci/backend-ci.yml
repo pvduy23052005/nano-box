@@ -1,0 +1,56 @@
+# Backend CI (Build, Test & Docker Push) - mirrors .github/workflows/backend-ci.yml
+
+.backend_changes: &backend_changes
+  - backend/**/*
+  - .gitlab-ci.yml
+  - .gitlab/ci/backend-ci.yml
+  - .gitlab/ci/docker-publish.yml
+
+backend:test:
+  stage: verify
+  image: node:22-alpine
+  variables:
+    PNPM_VERSION: "9.15.4"
+  cache:
+    key:
+      files:
+        - backend/pnpm-lock.yaml
+    paths:
+      - backend/.pnpm-store
+  before_script:
+    - corepack enable
+    - corepack prepare "pnpm@${PNPM_VERSION}" --activate
+    - cd backend
+    - pnpm config set store-dir .pnpm-store
+  script:
+    - pnpm install --frozen-lockfile
+    - pnpm test
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes: *backend_changes
+    - if: $CI_COMMIT_BRANCH == "main"
+      changes: *backend_changes
+
+backend:docker-build:
+  extends: .docker_build_template
+  needs:
+    - job: backend:test
+  variables:
+    SERVICE: backend
+    CONTEXT: ./backend
+    DOCKERFILE: ./backend/Dockerfile
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes: *backend_changes
+    - if: $CI_COMMIT_BRANCH == "main"
+      changes: *backend_changes
+
+backend:docker-manifest:
+  extends: .docker_manifest_template
+  needs:
+    - job: backend:docker-build
+  variables:
+    SERVICE: backend
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE != "merge_request_event"
+      changes: *backend_changes

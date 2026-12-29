@@ -66,5 +66,3 @@ jobs:
       service: frontend
       context: ./frontend
       dockerfile: ./frontend/Dockerfile
-    secrets:
-      NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${{ secrets.NEXT_PUBLIC_GOOGLE_CLIENT_ID }}

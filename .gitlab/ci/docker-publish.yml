@@ -1,0 +1,67 @@
+# Reusable Docker Build & Multi-Arch Push templates (mirrors .github/workflows/docker-publish.yml)
+
+.docker_build_template:
+  stage: build
+  image: docker:27
+  services:
+    - name: docker:27-dind
+      alias: docker
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+    DOCKER_BUILDKIT: "1"
+    BUILD_ARGS: ""
+  parallel:
+    matrix:
+      - PLATFORM: linux/amd64
+        ARCH: amd64
+      - PLATFORM: linux/arm64
+        ARCH: arm64
+  before_script:
+    - |
+      if [ "$PLATFORM" != "linux/amd64" ]; then
+        docker run --privileged --rm tonistiigi/binfmt --install all
+      fi
+    - docker buildx create --name multiarch --use --bootstrap
+    - |
+      if [ "$CI_COMMIT_BRANCH" = "main" ] && [ "$CI_PIPELINE_SOURCE" != "merge_request_event" ]; then
+        echo "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" -u "$CI_REGISTRY_USER" --password-stdin
+      fi
+  script:
+    - |
+      IMAGE_NAME="${CI_REGISTRY_IMAGE}-${SERVICE}"
+      TAG="${IMAGE_NAME}:${CI_COMMIT_SHA}-${ARCH}"
+
+      BUILD_CMD="docker buildx build --platform ${PLATFORM} -f ${DOCKERFILE} -t ${TAG}"
+
+      if [ -n "${BUILD_ARGS:-}" ]; then
+        BUILD_CMD="${BUILD_CMD} --build-arg ${BUILD_ARGS}"
+      fi
+
+      if [ "$CI_COMMIT_BRANCH" = "main" ] && [ "$CI_PIPELINE_SOURCE" != "merge_request_event" ]; then
+        BUILD_CMD="${BUILD_CMD} --push"
+      fi
+
+      echo "Building ${TAG} for ${PLATFORM}..."
+      eval "${BUILD_CMD} ${CONTEXT}"
+
+.docker_manifest_template:
+  stage: manifest
+  image: docker:27
+  services:
+    - name: docker:27-dind
+      alias: docker
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+  before_script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" -u "$CI_REGISTRY_USER" --password-stdin
+  script:
+    - |
+      IMAGE_NAME="${CI_REGISTRY_IMAGE}-${SERVICE}"
+      echo "Creating multi-arch manifest for ${IMAGE_NAME}..."
+      docker buildx imagetools create \
+        -t "${IMAGE_NAME}:sha-${CI_COMMIT_SHORT_SHA}" \
+        -t "${IMAGE_NAME}:latest" \
+        "${IMAGE_NAME}:${CI_COMMIT_SHA}-amd64" \
+        "${IMAGE_NAME}:${CI_COMMIT_SHA}-arm64"

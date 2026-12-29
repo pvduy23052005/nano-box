@@ -1,0 +1,58 @@
+# Frontend CI (Lint, Type Check & Docker Push) - mirrors .github/workflows/frontend-ci.yml
+
+.frontend_changes: &frontend_changes
+  - frontend/**/*
+  - .gitlab-ci.yml
+  - .gitlab/ci/frontend-ci.yml
+  - .gitlab/ci/docker-publish.yml
+
+frontend:verify:
+  stage: verify
+  image: node:22-alpine
+  variables:
+    PNPM_VERSION: "9.15.4"
+  cache:
+    key:
+      files:
+        - frontend/pnpm-lock.yaml
+    paths:
+      - frontend/.pnpm-store
+  before_script:
+    - corepack enable
+    - corepack prepare "pnpm@${PNPM_VERSION}" --activate
+    - cd frontend
+    - pnpm config set store-dir .pnpm-store
+  script:
+    - pnpm install --frozen-lockfile
+    - pnpm exec next typegen
+    - pnpm exec tsc --noEmit
+    - pnpm lint
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes: *frontend_changes
+    - if: $CI_COMMIT_BRANCH == "main"
+      changes: *frontend_changes
+
+frontend:docker-build:
+  extends: .docker_build_template
+  needs:
+    - job: frontend:verify
+  variables:
+    SERVICE: frontend
+    CONTEXT: ./frontend
+    DOCKERFILE: ./frontend/Dockerfile
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes: *frontend_changes
+    - if: $CI_COMMIT_BRANCH == "main"
+      changes: *frontend_changes
+
+frontend:docker-manifest:
+  extends: .docker_manifest_template
+  needs:
+    - job: frontend:docker-build
+  variables:
+    SERVICE: frontend
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE != "merge_request_event"
+      changes: *frontend_changes
