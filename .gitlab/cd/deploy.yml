@@ -1,0 +1,47 @@
+# Continuous Deployment (CD) - mirrors .github/workflows/deploy.yml
+
+deploy:production:
+  stage: deploy
+  tags:
+    - self-hosted
+  resource_group: production-deploy
+  interruptible: false
+  needs:
+    - job: backend:docker-manifest
+      optional: true
+    - job: frontend:docker-manifest
+      optional: true
+  before_script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" -u "$CI_REGISTRY_USER" --password-stdin
+  script:
+    - |
+      mkdir -p ~/nano-box/monitoring ~/nano-box/scripts ~/nano-box/backups
+      cp docker-compose.production.yml ~/nano-box/docker-compose.yml
+      cp docker-compose.monitoring.yml nginx.conf ~/nano-box/
+      cp -r monitoring/* ~/nano-box/monitoring/
+      cp -r scripts/* ~/nano-box/scripts/
+      chmod +x ~/nano-box/scripts/*.sh
+      docker network inspect nano_network >/dev/null 2>&1 || docker network create nano_network
+    - |
+      cd ~/nano-box
+      docker compose pull frontend backend
+    - |
+      cd ~/nano-box
+      docker compose up -d
+    - |
+      cd ~/nano-box
+      docker compose exec -T nginx nginx -s reload || docker compose restart nginx
+    - docker image prune -f
+    - |
+      cd ~/nano-box
+      docker compose ps
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE == "push"
+      changes:
+        - backend/**/*
+        - frontend/**/*
+        - .gitlab-ci.yml
+        - .gitlab/ci/backend-ci.yml
+        - .gitlab/ci/frontend-ci.yml
+        - .gitlab/ci/docker-publish.yml
