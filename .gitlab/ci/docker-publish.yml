@@ -29,7 +29,7 @@
       fi
   script:
     - |
-      IMAGE_NAME="${CI_REGISTRY_IMAGE}-${SERVICE}"
+      IMAGE_NAME="${CI_REGISTRY_IMAGE}/${SERVICE}"
       TAG="${IMAGE_NAME}:${CI_COMMIT_SHA}-${ARCH}"
 
       BUILD_CMD="docker buildx build --platform ${PLATFORM} -f ${DOCKERFILE} -t ${TAG}"
@@ -58,7 +58,7 @@
     - echo "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" -u "$CI_REGISTRY_USER" --password-stdin
   script:
     - |
-      IMAGE_NAME="${CI_REGISTRY_IMAGE}-${SERVICE}"
+      IMAGE_NAME="${CI_REGISTRY_IMAGE}/${SERVICE}"
       echo "Creating multi-arch manifest for ${IMAGE_NAME}..."
       docker buildx imagetools create \
         -t "${IMAGE_NAME}:sha-${CI_COMMIT_SHORT_SHA}" \
