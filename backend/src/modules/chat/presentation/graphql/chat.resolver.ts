@@ -4,13 +4,13 @@ import { MessagesPagePayload } from '../dto/messages-page.payload';
 import { GetMessagesUseCase } from '../../application/use-cases/get-message.use-case';
 import { MessageInput } from '../dto/message.input';
 import { AddEmojiMessageInput } from '../dto/add-emoji-message.input';
-import { CurrentUser } from 'src/common/customs/current-user.decorator';
+import { CurrentUser } from 'src/infrastructure/common/customs/current-user.decorator';
 import { SendMessageUseCase } from '../../application/use-cases/send-message.use-case';
 import { AddEmojiMessageUseCase } from '../../application/use-cases/add-emoji-message.use-case';
 import { WebsocketService } from 'src/infrastructure/websocket/ws.service';
 import { CHAT_SOCKET_EVENTS } from '../gateway/event.type';
 import { UseGuards, Logger } from '@nestjs/common';
-import { AuthGuard } from 'src/common/guards/auth.guard';
+import { AuthGuard } from 'src/infrastructure/common/guards/auth.guard';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { NOTIFICATION_EVENTS } from 'src/modules/notification/presentation/listener/notification.event';
 
@@ -25,7 +25,7 @@ export class ChatResolver {
     private readonly addEmojiMessageUseCase: AddEmojiMessageUseCase,
     private readonly webSocketService: WebsocketService,
     private readonly eventEmitter: EventEmitter2,
-  ) { }
+  ) {}
 
   @Query(() => MessagesPagePayload)
   async getMessages(

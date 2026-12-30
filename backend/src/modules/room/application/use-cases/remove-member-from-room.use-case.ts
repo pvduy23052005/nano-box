@@ -1,4 +1,4 @@
-import { DomainValidationException } from 'src/common/customs/domain-validation.exception';
+import { DomainValidationException } from 'src/infrastructure/common/customs/domain-validation.exception';
 
 import { RoomEntity } from '../../domain/room.entity';
 import { RoomMemberProps, RoomProps } from '../../domain/room.type';

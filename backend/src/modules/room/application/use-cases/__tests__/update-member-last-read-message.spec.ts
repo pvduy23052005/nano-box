@@ -1,7 +1,7 @@
 import { UpdateMemberLastReadMessageUseCase } from '../update-member-last-read-message';
 import { RoomRepositoryAdapter } from '../../ports/room.ports';
 import { MemberRole, MemberStatus } from '../../../domain/chat.enum';
-import { DomainValidationException } from 'src/common/customs/domain-validation.exception';
+import { DomainValidationException } from 'src/infrastructure/common/customs/domain-validation.exception';
 
 const makeMockRoomRepository = (): jest.Mocked<RoomRepositoryAdapter> => ({
   save: jest.fn(),

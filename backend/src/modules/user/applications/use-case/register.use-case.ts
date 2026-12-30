@@ -2,7 +2,7 @@ import { UserEntity } from '../../domain/user.entity';
 import { RegisterInput, UserProfile } from '../dto/user.dto';
 import type { UserRepositoryAdapter } from '../ports/user.port';
 import { IPasswordHasher } from '../ports/password-hasher.port';
-import { DomainValidationException } from 'src/common/customs/domain-validation.exception';
+import { DomainValidationException } from 'src/infrastructure/common/customs/domain-validation.exception';
 
 export class RegisterUseCase {
   constructor(

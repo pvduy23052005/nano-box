@@ -1,5 +1,5 @@
 import { MessageEntity } from '../message.entity';
-import { DomainValidationException } from 'src/common/customs/domain-validation.exception';
+import { DomainValidationException } from 'src/infrastructure/common/customs/domain-validation.exception';
 
 describe('MessageEntity', () => {
   describe('create', () => {

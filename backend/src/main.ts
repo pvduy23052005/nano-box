@@ -3,7 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 import { Logger } from 'nestjs-pino';
-import { GlobalGraphQLExceptionFilter } from './common/pipes/validator.pipe';
+import { GlobalGraphQLExceptionFilter } from './infrastructure/common/pipes/validator.pipe';
 import { AppModule } from './app.module';
 
 async function bootstrap() {

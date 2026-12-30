@@ -1,5 +1,5 @@
 import { FriendshipProps, FriendshipStatus } from './friendship.type';
-import { DomainValidationException } from 'src/common/customs/domain-validation.exception';
+import { DomainValidationException } from 'src/infrastructure/common/customs/domain-validation.exception';
 
 export class FriendshipEntity {
   private id?: string;

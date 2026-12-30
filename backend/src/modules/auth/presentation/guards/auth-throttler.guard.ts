@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import { GqlExecutionContext } from '@nestjs/graphql';
 import { Request } from 'express';
-import { extractClientIp } from 'src/common/utils/client-ip.util';
+import { extractClientIp } from 'src/infrastructure/common/utils/client-ip.util';
 
 interface RateLimitRecord {
   count: number;
